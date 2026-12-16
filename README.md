@@ -147,7 +147,7 @@ MIT — see [`LICENSE`](LICENSE). Use, modify, and fork freely.
 
 ## Contributing
 
-Bug reports and focused pull requests are welcome. Please read [`docs/project-context.md`](docs/project-context.md) before proposing features: if it fails the admission rule or lands in non-goals, it will be declined without drama.
+Issues, ideas, and small pull requests are all welcome — no formal process yet. Skim [`docs/project-context.md`](docs/project-context.md) so proposals stay in scope; beyond that, keep changes focused and we’ll figure out the rest together.
 
 ## License
 
