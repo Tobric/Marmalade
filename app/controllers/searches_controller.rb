@@ -10,6 +10,7 @@ class SearchesController < ApplicationController
     total = 0
 
     if query.present?
+      # SearchIndex tokenizes/sanitizes user input before FTS MATCH binds.
       total = Posts::SearchIndex.count(query)
       offset = (page - 1) * HOME_PER_PAGE
       posts = Posts::SearchIndex.search(query, limit: HOME_PER_PAGE, offset: offset)

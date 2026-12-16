@@ -33,9 +33,25 @@ module Admin
 
       settings = SiteSetting.current
       settings.update!(active_theme_key: Theme::BUNDLED_KEY) if settings.active_theme_key == theme.key
-      FileUtils.rm_rf(theme.root_path) if theme.root_path.present?
+      remove_uploaded_theme_files!(theme)
       theme.destroy!
       redirect_to admin_themes_path, notice: "Theme deleted."
+    end
+
+    private
+
+    def remove_uploaded_theme_files!(theme)
+      root = theme.absolute_root
+      return if root.blank? || !root.exist?
+
+      themes_root = Rails.root.join("storage", "themes")
+      return unless themes_root.exist?
+
+      real_root = root.realpath
+      real_themes = themes_root.realpath
+      return unless real_root.to_s.start_with?("#{real_themes}/")
+
+      FileUtils.rm_rf(real_root)
     end
   end
 end

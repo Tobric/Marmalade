@@ -103,4 +103,3 @@ class PostTest < ActiveSupport::TestCase
     assert_includes post.errors[:body_markdown], "must not contain YAML frontmatter"
   end
 end
-

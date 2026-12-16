@@ -8,6 +8,5 @@ module Themes
       header sidebar footer entry entry-summary entry-content entry-meta
       pagination post-nav comments search-form share-links newsletter
     ].freeze
-
   end
 end

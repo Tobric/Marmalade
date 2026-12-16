@@ -94,4 +94,3 @@ class SiteDrop < Liquid::Drop
     "/assets/turbo.min.js"
   end
 end
-

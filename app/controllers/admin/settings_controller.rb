@@ -75,7 +75,11 @@ module Admin
       raw = params[:theme_settings]
       return {} if raw.blank?
 
-      raw.permit!.to_h
+      theme = Theme.find_by(key: theme_settings_theme_key)
+      keys = theme&.settings_schema&.settings&.map { |setting| setting.id.to_sym } || []
+      return {} if keys.empty?
+
+      raw.permit(*keys).to_h
     end
 
     def theme_settings_theme_key

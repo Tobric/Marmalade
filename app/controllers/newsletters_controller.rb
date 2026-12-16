@@ -67,4 +67,3 @@ class NewslettersController < ApplicationController
     redirect_to "#{target}#newsletter"
   end
 end
-

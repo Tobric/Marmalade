@@ -25,7 +25,6 @@ class NewsletterSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "admin can save newsletter settings" do
-
     patch admin_settings_path, params: {
       site_setting: {
         name: @settings.name,
@@ -151,4 +150,3 @@ class NewsletterSettingsTest < ActionDispatch::IntegrationTest
     assert_redirected_to "#{root_path}?newsletter=success#newsletter"
   end
 end
-

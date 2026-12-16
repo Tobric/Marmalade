@@ -73,4 +73,3 @@ class CommentsController < ApplicationController
     CommentsMailer.new_comment(comment).deliver_later
   end
 end
-

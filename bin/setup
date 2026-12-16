@@ -26,6 +26,29 @@ FileUtils.chdir APP_ROOT do
     system!({ "EDITOR" => "true" }, "bin/rails", "credentials:edit")
   end
 
+  puts "\n== Ensuring Active Record encryption credentials =="
+  system! "bin/rails", "runner", <<~'RUBY'
+    creds = Rails.application.credentials
+    unless creds.dig(:active_record_encryption, :primary_key).present?
+      require "securerandom"
+      enc = ActiveSupport::EncryptedConfiguration.new(
+        config_path: Rails.root.join("config/credentials.yml.enc"),
+        key_path: Rails.root.join("config/master.key"),
+        env_key: "RAILS_MASTER_KEY",
+        raise_if_missing_key: true
+      )
+      data = (creds.config || {}).deep_stringify_keys
+      data["secret_key_base"] ||= SecureRandom.hex(64)
+      data["active_record_encryption"] = {
+        "primary_key" => SecureRandom.alphanumeric(32),
+        "deterministic_key" => SecureRandom.alphanumeric(32),
+        "key_derivation_salt" => SecureRandom.alphanumeric(32)
+      }
+      enc.write(data.to_yaml)
+      puts "Added active_record_encryption keys to credentials."
+    end
+  RUBY
+
   puts "\n== Preparing database =="
   system! "bin/rails db:prepare"
   system! "bin/rails db:reset" if ARGV.include?("--reset")

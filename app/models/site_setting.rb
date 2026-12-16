@@ -56,16 +56,28 @@ class SiteSetting < ApplicationRecord
     {}
   end
 
+  # Captured once at boot — ActionMailer::Base.default_url_options often aliases the
+  # config hash, so in-place deletes would empty the environment fallback too.
+  def self.capture_mailer_url_fallback!
+    raw = Rails.application.config.action_mailer.default_url_options
+    @mailer_url_fallback = (raw.present? ? raw.dup : { host: "localhost" }).freeze
+  end
+
+  def self.mailer_url_fallback
+    @mailer_url_fallback || { host: "localhost" }
+  end
+
   def self.apply_public_url_options!
     opts = public_url_options
-    %i[host protocol port].each do |key|
-      Rails.application.routes.default_url_options.delete(key)
-      ActionMailer::Base.default_url_options.delete(key)
-    end
-    return if opts.blank?
+    route_opts = Rails.application.routes.default_url_options.except(:host, :protocol, :port)
 
-    Rails.application.routes.default_url_options.merge!(opts)
-    ActionMailer::Base.default_url_options.merge!(opts)
+    if opts.present?
+      Rails.application.routes.default_url_options = route_opts.merge(opts)
+      ActionMailer::Base.default_url_options = mailer_url_fallback.merge(opts)
+    else
+      Rails.application.routes.default_url_options = route_opts
+      ActionMailer::Base.default_url_options = mailer_url_fallback.dup
+    end
   end
 
   # EmailOctopus docs advertise the API host; paste of host-only 404s on subscribe.

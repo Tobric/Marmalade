@@ -22,4 +22,3 @@ class CreatePostsFtsIndex < ActiveRecord::Migration[8.1]
     execute "DROP TABLE IF EXISTS posts_fts"
   end
 end
-

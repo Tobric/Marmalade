@@ -1,0 +1,13 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "50244d8d452c4585e7875239a5e73f6f1ca2403c950e38d3aec130c1c691968f",
+      "note": "Theme asset path is constrained with realpath prefix check under theme assets root before send_file."
+    },
+    {
+      "fingerprint": "cdec680e07eec8aacd8d7bfad2d5f583ac8ce19261bbc502334565f583d386d9",
+      "note": "Posts::SearchIndex tokenizes input and binds via sanitize_sql_array; user input never concatenated into SQL."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}
