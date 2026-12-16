@@ -51,6 +51,7 @@
 # Local dumps / backups / exports.
 *.dump
 *.sql.gz
+*.sql.bak
 *.sqlite3.bak
 /tmp/*.dump
 
