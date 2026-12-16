@@ -1,5 +1,13 @@
 #!/bin/bash -e
 
+# Railway (and similar) volumes mount as root-owned. Start as root so we can
+# chown /rails/storage, then drop to the rails user before running the app.
+if [ "$(id -u)" = "0" ]; then
+  mkdir -p /rails/storage
+  chown -R rails:rails /rails/storage
+  exec setpriv --reuid=rails --regid=rails --init-groups -- "$0" "$@"
+fi
+
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare
