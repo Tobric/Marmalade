@@ -1,0 +1,7 @@
+{% if comments.enabled %}
+<turbo-frame id="post-comments" src="{{ comments.frame_url }}" loading="lazy">
+  <section class="comments" id="comments" aria-label="Comments">
+    <p class="comments-loading">Loading comments…</p>
+  </section>
+</turbo-frame>
+{% endif %}

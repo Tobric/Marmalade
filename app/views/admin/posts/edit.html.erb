@@ -1,0 +1,12 @@
+<% content_for :title, "Edit #{@post.title} — Marmalade" %>
+
+<div class="admin-header">
+  <h1>Edit post</h1>
+  <% if @post.publicly_visible? %>
+    <div class="admin-actions">
+      <%= link_to "View public", post_path(@post.slug), class: "button", target: "_blank", rel: "noopener" %>
+    </div>
+  <% end %>
+</div>
+
+<%= render "form", post: @post %>

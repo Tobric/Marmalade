@@ -1,0 +1,22 @@
+<article id="post-{{ post.id }}" class="post">
+  <header>
+    {% if singular %}
+    <h1 class="entry-title" itemprop="headline">{{ post.title }}</h1>
+    {% else %}
+    <h2 class="entry-title">
+      <a href="{{ post.url }}" title="{{ post.title | escape }}" rel="bookmark">{{ post.title }}</a>
+    </h2>
+    {% endif %}
+  </header>
+
+  {% if singular %}
+    {% render 'entry-content', post: post %}
+  {% else %}
+    {% render 'entry-summary', post: post %}
+  {% endif %}
+
+  {% unless page.is_search %}
+  <hr class="entry-separator">
+  {% render 'entry-meta', post: post, singular: singular, site: site, theme: theme %}
+  {% endunless %}
+</article>

@@ -1,0 +1,18 @@
+{% if site.newsletter.enabled %}
+<div id="newsletter" role="region" aria-label="Newsletter subscription">
+  {% if site.newsletter.message %}
+  <p class="newsletter-message newsletter-message-{{ site.newsletter.message.type }}">{{ site.newsletter.message.text }}</p>
+  {% endif %}
+  <form class="newsletter-form" action="{{ site.newsletter.action_url }}" method="post">
+    <input type="hidden" name="redirect_to" value="{{ page.canonical_url }}">
+    <p class="newsletter-honeypot" aria-hidden="true" style="position:absolute;left:-9999px;height:0;overflow:hidden;">
+      <label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </p>
+    <label>
+      <span class="screen-reader-text">Email address</span>
+      <input class="newsletter-field" type="email" name="email" placeholder="Email address" required autocomplete="email">
+    </label>
+    <button class="newsletter-submit" type="submit">Subscribe</button>
+  </form>
+</div>
+{% endif %}

@@ -1,0 +1,41 @@
+<% content_for :title, "Posts — Marmalade" %>
+
+<div class="admin-header">
+  <h1>Posts</h1>
+  <div class="admin-actions">
+    <%= link_to "Export", admin_export_path, class: "button" %>
+    <%= link_to "New post", new_admin_post_path, class: "button button-primary" %>
+  </div>
+</div>
+
+<% if @posts.any? %>
+  <table class="posts-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Status</th>
+        <th>Slug</th>
+        <th>Updated</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @posts.each do |post| %>
+        <tr>
+          <td><%= link_to post.title, edit_admin_post_path(post) %></td>
+          <td><span class="status status-<%= post.status %>"><%= post.status %></span></td>
+          <td><code>/<%= post.slug %></code></td>
+          <td><%= l(post.updated_at, format: :short) %></td>
+          <td class="row-actions">
+            <%= link_to "Edit", edit_admin_post_path(post) %>
+            <% if post.publicly_visible? %>
+              · <%= link_to "View", post_path(post.slug), target: "_blank", rel: "noopener" %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="empty">No posts yet. <%= link_to "Write one", new_admin_post_path %>.</p>
+<% end %>

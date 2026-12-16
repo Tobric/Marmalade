@@ -1,0 +1,4 @@
+{% for post in posts %}
+  {% render 'entry', post: post, singular: false, page: page, site: site, theme: theme %}
+{% endfor %}
+{% render 'pagination', pagination: pagination %}

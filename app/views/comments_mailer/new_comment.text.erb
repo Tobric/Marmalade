@@ -1,0 +1,12 @@
+A new comment was posted on “<%= @post.title %>”.
+
+Author: <%= @comment.author_name %>
+<% if @comment.author_email.present? -%>
+Email: <%= @comment.author_email %>
+<% end -%>
+Status: <%= @comment.status %>
+
+<%= @comment.body %>
+
+Moderate comments: <%= admin_comments_url %>
+Post: <%= post_url(@post.slug) %>

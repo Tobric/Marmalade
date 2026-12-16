@@ -1,0 +1,9 @@
+{% if theme.settings.sidebar != blank %}
+<aside id="sidebar" role="complementary" aria-label="Sidebar">
+  <div id="primary" class="widget-area">
+    <div class="widget widget_text">
+      <div class="textwidget">{{ theme.settings.sidebar }}</div>
+    </div>
+  </div>
+</aside>
+{% endif %}

@@ -1,0 +1,16 @@
+<div class="entry-summary">
+  {% if post.summary.html != blank %}
+  <div itemprop="description">
+    {{ post.summary.html }}
+    {% if post.summary.has_more %}
+    <p class="read-more">
+      <a href="{{ post.url }}" class="more-link">
+        Read More
+        <span aria-hidden="true">&rarr;</span>
+        <span class="screen-reader-text"> {{ post.title }}</span>
+      </a>
+    </p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
