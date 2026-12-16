@@ -73,4 +73,4 @@ gem "kramdown-parser-gfm", ">= 1.1"
 
 gem "liquid", "~> 5.8"
 
-gem "rubyzip", "~> 2.3"
+gem "rubyzip", "~> 3.7"
