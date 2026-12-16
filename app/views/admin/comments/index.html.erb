@@ -1,0 +1,72 @@
+<% content_for :title, "Comments — Marmalade" %>
+<% content_for :head do %>
+  <script>
+    document.addEventListener("keydown", function (event) {
+      if (event.target.matches("input, textarea, select, [contenteditable]")) return;
+      var row = document.querySelector(".moderation-row[data-focused='true']") || document.querySelector(".moderation-row");
+      if (!row) return;
+      if (event.key === "a" || event.key === "A") {
+        var approve = row.querySelector("[data-action='approve']");
+        if (approve) { event.preventDefault(); approve.click(); }
+      } else if (event.key === "r" || event.key === "R") {
+        var reject = row.querySelector("[data-action='reject']");
+        if (reject) { event.preventDefault(); reject.click(); }
+      } else if (event.key === "j" || event.key === "J") {
+        var next = row.nextElementSibling;
+        if (next && next.classList.contains("moderation-row")) {
+          row.removeAttribute("data-focused");
+          next.setAttribute("data-focused", "true");
+          next.scrollIntoView({ block: "nearest" });
+        }
+      } else if (event.key === "k" || event.key === "K") {
+        var prev = row.previousElementSibling;
+        if (prev && prev.classList.contains("moderation-row")) {
+          row.removeAttribute("data-focused");
+          prev.setAttribute("data-focused", "true");
+          prev.scrollIntoView({ block: "nearest" });
+        }
+      }
+    });
+  </script>
+<% end %>
+
+<div class="admin-header">
+  <h1>Comments<% if @pending_count.positive? %> <span class="badge"><%= @pending_count %> pending</span><% end %></h1>
+</div>
+
+<nav class="filter-tabs" aria-label="Comment filters">
+  <% %w[pending approved rejected all].each do |filter| %>
+    <%= link_to filter.titleize, admin_comments_path(filter: filter), class: ("is-active" if @filter == filter) %>
+  <% end %>
+</nav>
+<p class="hint">Keyboard: <kbd>A</kbd> approve, <kbd>R</kbd> reject, <kbd>J</kbd>/<kbd>K</kbd> move.</p>
+
+<% if @comments.empty? %>
+  <p class="empty-state">No <%= @filter == "all" ? "" : @filter %> comments.</p>
+<% else %>
+  <div class="moderation-list">
+    <% @comments.each_with_index do |comment, index| %>
+      <article class="moderation-row" <%= "data-focused=true" if index.zero? %>>
+        <header class="moderation-meta">
+          <strong><%= comment.author_name %></strong>
+          <% if comment.author_email.present? %>
+            <span class="muted">&lt;<%= comment.author_email %>&gt;</span>
+          <% end %>
+          <span class="muted">on</span>
+          <%= link_to comment.post.title, post_path(comment.post.slug), target: "_blank", rel: "noopener" %>
+          <time datetime="<%= comment.created_at.iso8601 %>"><%= comment.created_at.strftime("%Y-%m-%d %H:%M") %></time>
+          <span class="status-pill status-<%= comment.status %>"><%= comment.status %></span>
+        </header>
+        <div class="moderation-body"><%= simple_format(h(comment.body)) %></div>
+        <div class="moderation-actions">
+          <% unless comment.approved? %>
+            <%= button_to "Approve", approve_admin_comment_path(comment, filter: @filter), method: :post, class: "button button-primary", data: { action: "approve" } %>
+          <% end %>
+          <% unless comment.rejected? %>
+            <%= button_to "Reject", reject_admin_comment_path(comment, filter: @filter), method: :post, class: "button button-danger", data: { action: "reject" } %>
+          <% end %>
+        </div>
+      </article>
+    <% end %>
+  </div>
+<% end %>

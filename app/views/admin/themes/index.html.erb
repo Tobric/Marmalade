@@ -1,0 +1,64 @@
+<% content_for :title, "Themes — Marmalade" %>
+
+<div class="admin-header">
+  <h1>Themes</h1>
+  <div class="admin-actions">
+    <%= link_to "Site settings", admin_settings_path, class: "button" %>
+  </div>
+</div>
+
+<p>Active theme: <strong><%= @settings.active_theme_key %></strong>. Broken uploaded themes fall back to the bundled default.</p>
+
+<table class="posts-table">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Key</th>
+      <th>Source</th>
+      <th>Status</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @themes.each do |theme| %>
+      <tr>
+        <td><%= theme.name %></td>
+        <td><code><%= theme.key %></code></td>
+        <td><%= theme.source %></td>
+        <td>
+          <% if theme.broken? %>
+            broken<%= theme.validation_error.present? ? ": #{theme.validation_error}" : "" %>
+          <% elsif @settings.active_theme_key == theme.key %>
+            active
+          <% else %>
+            ready
+          <% end %>
+        </td>
+        <td class="row-actions">
+          <% unless @settings.active_theme_key == theme.key %>
+            <%= button_to "Activate", activate_admin_theme_path(theme), method: :post, class: "link-button" %>
+          <% end %>
+          <% unless theme.bundled? %>
+            <%= button_to "Delete", admin_theme_path(theme), method: :delete, class: "link-button", form: { data: { turbo_confirm: "Delete this theme?" } } %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<section class="settings-section">
+  <h2>Upload theme zip</h2>
+  <p class="hint">Zip of Liquid templates + CSS + optional JS/icons. No Ruby, ERB, or executables.</p>
+  <%= form_with url: admin_themes_path, multipart: true do %>
+    <p>
+      <label for="name">Display name</label><br>
+      <input type="text" name="name" id="name">
+    </p>
+    <p>
+      <label for="theme_zip">Theme zip</label><br>
+      <input type="file" name="theme_zip" id="theme_zip" accept=".zip,application/zip" required>
+    </p>
+    <p><button type="submit" class="button button-primary">Upload</button></p>
+  <% end %>
+</section>

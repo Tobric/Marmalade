@@ -1,0 +1,16 @@
+<p>A new comment was posted on “<%= @post.title %>”.</p>
+
+<p>
+  <strong>Author:</strong> <%= @comment.author_name %><br>
+  <% if @comment.author_email.present? %>
+    <strong>Email:</strong> <%= @comment.author_email %><br>
+  <% end %>
+  <strong>Status:</strong> <%= @comment.status %>
+</p>
+
+<blockquote><%= simple_format(h(@comment.body)) %></blockquote>
+
+<p>
+  <%= link_to "Moderate comments", admin_comments_url %><br>
+  <%= link_to "View post", post_url(@post.slug) %>
+</p>

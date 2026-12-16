@@ -1,0 +1,168 @@
+<%= form_with model: [:admin, post], class: "post-form", multipart: true do |f| %>
+  <% if post.errors.any? %>
+    <div class="form-errors" role="alert">
+      <p><%= pluralize(post.errors.count, "error") %> prevented saving:</p>
+      <ul>
+        <% post.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="field">
+    <%= f.label :title %>
+    <%= f.text_field :title, required: true, autofocus: post.new_record? %>
+  </div>
+
+  <div class="field field-inline">
+    <%= f.label :slug %>
+    <%= f.text_field :slug, placeholder: "auto from title if blank" %>
+    <p class="hint">Leave blank to generate. Custom collisions show an error; generated slugs get a numeric suffix.</p>
+  </div>
+
+  <div class="field" data-controller="markdown-editor">
+    <%= f.label :body_markdown, "Body" %>
+    <p class="hint">
+      Paste rich text to convert links, bold, italics, and headings to Markdown.
+      Or load a plain <code>.md</code> file into the editor (does not save until you click
+      <%= post.persisted? ? "Save" : "Create" %>).
+      Files with YAML frontmatter are rejected. Slug is never taken from the filename.
+    </p>
+    <div class="field-inline markdown-file-load">
+      <label for="markdown_file_load">Load from .md</label>
+      <input type="file"
+             id="markdown_file_load"
+             accept=".md,text/markdown,text/plain"
+             data-markdown-editor-target="file"
+             data-action="change->markdown-editor#loadFile">
+    </div>
+    <%= f.text_area :body_markdown,
+          rows: 18,
+          data: { markdown_editor_target: "input" },
+          class: "markdown-input" %>
+  </div>
+
+  <fieldset class="fieldset">
+    <legend>Images</legend>
+    <p class="hint">JPEG and PNG only. JPEGs are resized/compressed at 480 / 800 / 1200px (quality ~80, EXIF stripped); PNGs are resized but kept as PNG. WebP is deferred. Use Liquid <code>post.featured_image.tag</code> / <code>post.images</code> (srcset + lazy loading). Alt text is exposed as <code>.alt</code>.</p>
+    <div class="field" data-controller="image-preview">
+      <%= f.label :featured_image, "Featured image" %>
+      <%= f.file_field :featured_image, accept: "image/jpeg,image/png",
+            data: { image_preview_target: "input", action: "change->image-preview#change" } %>
+      <div class="image-preview-frame">
+        <% if post.featured_image.attached? && post.featured_image.blob.persisted? %>
+          <%= image_tag post.featured_image, class: "image-preview-thumb", alt: post.effective_featured_image_alt,
+                data: { image_preview_target: "current", has_image: "true" } %>
+        <% else %>
+          <p class="hint image-preview-empty" data-image-preview-target="empty">No featured image yet.</p>
+        <% end %>
+        <img class="image-preview-thumb" data-image-preview-target="preview" alt="" hidden>
+      </div>
+      <div class="field field-inline">
+        <%= f.label :featured_image_alt, "Alt text" %>
+        <%= f.text_field :featured_image_alt, placeholder: post.title.presence || "Post title" %>
+        <p class="hint">Blank uses the post title.</p>
+      </div>
+      <% if post.featured_image.attached? %>
+        <p class="hint">Current: <%= post.featured_image.filename %> (<%= number_to_human_size(post.featured_image.byte_size) %>)</p>
+        <p class="field-checkbox">
+          <%= check_box_tag "post[remove_featured_image]", "1", false %>
+          <%= label_tag "post_remove_featured_image", "Remove featured image" %>
+        </p>
+      <% end %>
+    </div>
+    <div class="field">
+      <%= f.label :images, "Additional images" %>
+      <%= f.file_field :images, multiple: true, accept: "image/jpeg,image/png" %>
+      <% if post.images.attached? %>
+        <ul class="image-alt-list">
+          <% post.images.each do |image| %>
+            <li>
+              <p class="hint">
+                <%= image.filename %> —
+                <code><%= rails_blob_path(image, only_path: true) %></code>
+                (paste into markdown as <code>![alt](<%= rails_blob_path(image, only_path: true) %>)</code>)
+              </p>
+              <div class="field field-inline">
+                <%= label_tag "post_images_alts_#{image.blob_id}", "Alt text" %>
+                <%= text_field_tag "post[images_alts][#{image.blob_id}]", post.alt_for_image(image),
+                      id: "post_images_alts_#{image.blob_id}",
+                      placeholder: "Optional" %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </div>
+    <div class="field" data-controller="image-preview">
+      <%= f.label :social_image, "Social share image" %>
+      <%= f.file_field :social_image, accept: "image/jpeg,image/png",
+            data: { image_preview_target: "input", action: "change->image-preview#change" } %>
+      <p class="hint">Used for Open Graph / social previews when this post is shared. Falls back to the featured image if blank. JPEG or PNG.</p>
+      <div class="image-preview-frame">
+        <% if post.social_image.attached? && post.social_image.blob.persisted? %>
+          <%= image_tag post.social_image, class: "image-preview-thumb", alt: post.effective_social_image_alt,
+                data: { image_preview_target: "current", has_image: "true" } %>
+        <% else %>
+          <p class="hint image-preview-empty" data-image-preview-target="empty">No social share image yet.</p>
+        <% end %>
+        <img class="image-preview-thumb" data-image-preview-target="preview" alt="" hidden>
+      </div>
+      <div class="field field-inline">
+        <%= f.label :social_image_alt, "Alt text" %>
+        <%= f.text_field :social_image_alt, placeholder: post.title.presence || "Post title" %>
+        <p class="hint">Blank uses the post title.</p>
+      </div>
+      <% if post.social_image.attached? %>
+        <p class="hint">Current: <%= post.social_image.filename %> (<%= number_to_human_size(post.social_image.byte_size) %>)</p>
+        <p class="field-checkbox">
+          <%= check_box_tag "post[remove_social_image]", "1", false %>
+          <%= label_tag "post_remove_social_image", "Remove social share image" %>
+        </p>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <fieldset class="fieldset">
+    <legend>Publishing</legend>
+    <div class="field field-inline">
+      <%= f.label :status %>
+      <%= f.select :status, Post.statuses.keys.map { |s| [s.humanize, s] } %>
+    </div>
+    <div class="field field-inline">
+      <%= f.label :published_at, "Publish date" %>
+      <%= f.date_field :published_at, value: post.published_at&.to_date %>
+      <p class="hint">Date only. Required for scheduled; set automatically when publishing if blank.</p>
+    </div>
+  </fieldset>
+
+  <fieldset class="fieldset">
+    <legend>SEO</legend>
+    <p class="hint">Blank fields use auto-generated defaults (title, excerpt, post URL).</p>
+    <div class="field">
+      <%= f.label :seo_title, "SEO title" %>
+      <%= f.text_field :seo_title, placeholder: post.title.presence || "Post title" %>
+    </div>
+    <div class="field">
+      <%= f.label :seo_description, "SEO description" %>
+      <%= f.text_area :seo_description, rows: 3, placeholder: "Auto from body excerpt" %>
+    </div>
+    <div class="field">
+      <%= f.label :canonical_url, "Canonical URL" %>
+      <%= f.url_field :canonical_url, placeholder: "Defaults to this post’s URL" %>
+    </div>
+    <div class="field field-checkbox">
+      <%= f.check_box :exclude_from_sitemap %>
+      <%= f.label :exclude_from_sitemap, "Exclude from sitemap" %>
+    </div>
+  </fieldset>
+
+  <div class="form-actions">
+    <%= f.submit post.persisted? ? "Save post" : "Create post", class: "button button-primary" %>
+    <%= link_to "Cancel", admin_posts_path, class: "button" %>
+    <% if post.persisted? %>
+      <%= link_to "Delete", admin_post_path(post), data: { turbo_method: :delete, turbo_confirm: "Delete this post?" }, class: "button button-danger" %>
+    <% end %>
+  </div>
+<% end %>

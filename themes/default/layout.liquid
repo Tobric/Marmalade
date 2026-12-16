@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" itemscope itemtype="https://schema.org/{{ page.schema_type }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }}</title>
+{% if page.meta_description != blank %}
+<meta name="description" content="{{ page.meta_description | escape }}">
+{% endif %}
+{% if page.canonical_url != blank %}
+<link rel="canonical" href="{{ page.canonical_url }}">
+{% endif %}
+<meta property="og:title" content="{{ page.og_title | escape }}">
+{% if page.og_description != blank %}
+<meta property="og:description" content="{{ page.og_description | escape }}">
+{% endif %}
+<meta property="og:type" content="{{ page.og_type }}">
+{% if page.og_url != blank %}
+<meta property="og:url" content="{{ page.og_url }}">
+{% endif %}
+{% if page.og_image != blank %}
+<meta property="og:image" content="{{ page.og_image }}">
+{% endif %}
+<link rel="alternate" type="application/atom+xml" title="{{ site.name | escape }}" href="{{ site.feed_url }}">
+<link rel="stylesheet" href="{{ site.assets.css }}">
+{{ site.header_scripts }}
+</head>
+<body class="{{ page.body_class }}">
+<a class="skip-link screen-reader-text" href="#content">Skip to content</a>
+<div id="wrapper" class="hfeed">
+{% render 'header', site: site, page: page, theme: theme %}
+<div id="container">
+<main id="content" role="main">
+{{ content_for_layout }}
+</main>
+</div>
+{% render 'footer', site: site %}
+</div>
+<script src="{{ site.assets.js }}" defer></script>
+{% if site.comments_enabled %}
+<script type="module" src="{{ site.assets.turbo }}"></script>
+{% endif %}
+{% if page.is_home and feed.has_more %}
+<script>
+window.marmaladeInfiniteScroll = {
+  feedUrl: "{{ feed.url }}",
+  offset: {{ feed.offset }},
+  perPage: {{ feed.per_page }},
+  hasMore: true,
+  loadingText: "Loading more posts…"
+};
+</script>
+<script src="{{ site.assets.infinite_scroll }}" defer></script>
+{% endif %}
+</body>
+</html>

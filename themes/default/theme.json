@@ -1,0 +1,50 @@
+{
+  "name": "Default",
+  "key": "default",
+  "api_version": 1,
+  "description": "Bundled fixed-sidebar theme for Marmalade.",
+  "settings": [
+    {
+      "id": "sidebar",
+      "type": "markdown",
+      "label": "Sidebar / about",
+      "default": ""
+    },
+    {
+      "id": "excerpt_word_limit",
+      "type": "integer",
+      "label": "Excerpt word limit",
+      "default": 150
+    },
+    {
+      "id": "about_cue_enabled",
+      "type": "boolean",
+      "label": "Show about cue",
+      "default": false
+    },
+    {
+      "id": "about_cue_text",
+      "type": "string",
+      "label": "About cue text",
+      "default": "About"
+    },
+    {
+      "id": "share_facebook",
+      "type": "boolean",
+      "label": "Share: Facebook",
+      "default": true
+    },
+    {
+      "id": "share_x",
+      "type": "boolean",
+      "label": "Share: X",
+      "default": true
+    },
+    {
+      "id": "share_linkedin",
+      "type": "boolean",
+      "label": "Share: LinkedIn",
+      "default": true
+    }
+  ]
+}

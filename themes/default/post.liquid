@@ -1,0 +1,7 @@
+{% render 'entry', post: post, singular: true, page: page, site: site, theme: theme %}
+{% if post.comments_enabled %}
+  {% render 'comments', comments: comments, post: post %}
+{% endif %}
+<footer class="footer">
+  {% render 'post-nav', post: post %}
+</footer>

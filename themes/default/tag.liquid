@@ -1,0 +1,10 @@
+<header class="header">
+  <h1 class="entry-title" itemprop="name">{{ tag.name }}</h1>
+  {% if tag.description != blank %}
+  <div class="archive-meta" itemprop="description">{{ tag.description }}</div>
+  {% endif %}
+</header>
+{% for post in posts %}
+  {% render 'entry', post: post, singular: false, page: page, site: site, theme: theme %}
+{% endfor %}
+{% render 'pagination', pagination: pagination %}

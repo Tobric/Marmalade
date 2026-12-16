@@ -1,0 +1,56 @@
+<%= turbo_frame_tag "post-comments" do %>
+  <section class="comments" id="comments" aria-label="Comments">
+    <h2 class="comments-title">
+      <%= @comments.size == 1 ? "1 comment" : "#{@comments.size} comments" %>
+    </h2>
+
+    <% if @notice.present? %>
+      <p class="comment-flash comment-flash-notice" role="status"><%= @notice %></p>
+    <% end %>
+    <% if @alert.present? %>
+      <p class="comment-flash comment-flash-alert" role="alert"><%= @alert %></p>
+    <% end %>
+
+    <% if @comments.any? %>
+      <ol class="comment-list">
+        <% @comments.each do |comment| %>
+          <li class="comment" id="comment-<%= comment.id %>">
+            <article>
+              <header class="comment-meta">
+                <strong class="comment-author"><%= comment.author_name %></strong>
+                <time datetime="<%= comment.created_at.iso8601 %>"><%= comment.created_at.strftime("%-d %B %Y") %></time>
+              </header>
+              <div class="comment-body"><%= simple_format(h(comment.body)) %></div>
+            </article>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+
+    <div class="comment-respond">
+      <h3 id="reply-title">Leave a comment</h3>
+      <%= form_with model: @comment, url: post_comments_path(@post.slug), class: "comment-form" do |f| %>
+        <p class="comment-notes">Your email stays private. No account required.</p>
+        <p>
+          <%= f.label :author_name, "Name" %><br>
+          <%= f.text_field :author_name, required: true, maxlength: Comment::MAX_NAME_LENGTH, autocomplete: "name" %>
+        </p>
+        <p>
+          <%= f.label :author_email, "Email (optional)" %><br>
+          <%= f.email_field :author_email, autocomplete: "email" %>
+        </p>
+        <p class="comment-honeypot" aria-hidden="true">
+          <label for="comment_website">Website</label>
+          <%= f.text_field :website, tabindex: -1, autocomplete: "off" %>
+        </p>
+        <p>
+          <%= f.label :body, "Comment" %><br>
+          <%= f.text_area :body, required: true, rows: 5, maxlength: Comment::MAX_BODY_LENGTH %>
+        </p>
+        <p>
+          <%= f.submit "Post comment", class: "comment-submit" %>
+        </p>
+      <% end %>
+    </div>
+  </section>
+<% end %>

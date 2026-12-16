@@ -1,0 +1,12 @@
+{% if post.previous or post.next %}
+<nav class="navigation post-navigation" aria-label="Post">
+  <div class="nav-links">
+    {% if post.previous %}
+    <div class="nav-previous"><a href="{{ post.previous.url }}" rel="prev"><span class="meta-nav">&larr;</span> {{ post.previous.title }}</a></div>
+    {% endif %}
+    {% if post.next %}
+    <div class="nav-next"><a href="{{ post.next.url }}" rel="next">{{ post.next.title }} <span class="meta-nav">&rarr;</span></a></div>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}

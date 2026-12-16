@@ -1,0 +1,18 @@
+<div class="entry-meta">
+  <div class="entry-date-wrap">
+    {% if singular %}
+    <time class="entry-date" datetime="{{ post.published_at_iso }}" itemprop="datePublished">{{ post.published_at }}</time>
+    {% if post.updated_at_iso != blank %}
+    <meta itemprop="dateModified" content="{{ post.updated_at_iso }}">
+    {% endif %}
+    {% if post.edit_url != blank %}
+    <div class="edit-link"><a class="post-edit-link" href="{{ post.edit_url }}">Edit</a></div>
+    {% endif %}
+    {% else %}
+    <a href="{{ post.url }}" rel="bookmark">
+      <time class="entry-date" datetime="{{ post.published_at_iso }}">{{ post.published_at }}</time>
+    </a>
+    {% endif %}
+  </div>
+  {% render 'share-links', post: post, site: site, theme: theme %}
+</div>

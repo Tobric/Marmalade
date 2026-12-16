@@ -1,0 +1,12 @@
+{% if pagination.previous or pagination.next %}
+<nav id="nav-below" class="navigation posts-navigation" aria-label="Posts">
+  <div class="nav-links">
+    {% if pagination.next %}
+    <div class="nav-previous"><a href="{{ pagination.next.url }}"><span class="meta-nav">&larr;</span> older</a></div>
+    {% endif %}
+    {% if pagination.previous %}
+    <div class="nav-next"><a href="{{ pagination.previous.url }}">newer <span class="meta-nav">&rarr;</span></a></div>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}

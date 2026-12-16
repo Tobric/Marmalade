@@ -1,0 +1,59 @@
+<div class="mobile-site-header">
+  <button class="mobile-menu-toggle" type="button" aria-controls="header" aria-expanded="false">
+    <span class="screen-reader-text">Open sidebar menu</span>
+    <span class="mobile-menu-toggle-bars" aria-hidden="true"></span>
+  </button>
+  <a class="mobile-site-title-link" href="{{ site.url }}" rel="home">
+    <span class="mobile-site-title-text">{{ site.name }}</span>
+    {% if site.profile_image %}
+    <img class="site-profile-image" src="{{ site.profile_image.url }}" alt="{{ site.profile_image.alt | escape }}" width="48" height="48">
+    {% endif %}
+  </a>
+</div>
+<button class="mobile-sidebar-backdrop" type="button" aria-label="Close sidebar menu"></button>
+<header id="header" role="banner">
+  <div id="branding">
+    <div id="site-title" itemprop="publisher" itemscope itemtype="https://schema.org/Organization">
+      {% if page.is_home %}
+      <h1 class="site-title-heading">
+      {% endif %}
+      <a class="site-title-link" href="{{ site.url }}" title="{{ site.name | escape }}" rel="home" itemprop="url">
+        <span class="site-title-text" itemprop="name">{{ site.name }}</span>
+        {% if site.profile_image %}
+        <img class="site-profile-image" src="{{ site.profile_image.url }}" alt="{{ site.profile_image.alt | escape }}" width="96" height="96" itemprop="logo">
+        {% endif %}
+      </a>
+      {% if page.is_home %}
+      </h1>
+      {% endif %}
+    </div>
+    {% if site.description != blank %}
+    <div id="site-description"{% unless page.is_post %} itemprop="description"{% endunless %}>{{ site.description }}</div>
+    {% endif %}
+  </div>
+  <nav id="menu" role="navigation" aria-label="Primary Navigation" itemscope itemtype="https://schema.org/SiteNavigationElement">
+    <div id="search" role="search" aria-label="Search">{% render 'search-form', page: page %}</div>
+    {% render 'newsletter', site: site, page: page %}
+    <div id="random-post"><a class="random-post-button" href="/random">Random Post</a></div>
+    {% if site.menu.size > 0 %}
+    <ul class="menu">
+      {% for item in site.menu %}
+      <li class="menu-item"><a href="{{ item.url }}" itemprop="url"><span itemprop="name">{{ item.title }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </nav>
+  {% if theme.settings.about_cue.enabled and theme.settings.sidebar != blank %}
+  <div class="sidebar-about-cue" data-sidebar-about-cue>
+    <button class="sidebar-about-cue-button" type="button">
+      <span class="sidebar-about-cue-text">{{ theme.settings.about_cue.text }}</span>
+      <span class="sidebar-about-cue-arrow" aria-hidden="true">&darr;</span>
+    </button>
+  </div>
+  <button class="sidebar-about-reset" type="button" data-sidebar-about-reset>
+    <span aria-hidden="true">&times;</span>
+    <span class="screen-reader-text">Show about</span>
+  </button>
+  {% endif %}
+  {% render 'sidebar', theme: theme %}
+</header>

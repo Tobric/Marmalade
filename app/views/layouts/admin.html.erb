@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Admin — Marmalade" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%# EasyMDE + Turndown UMD — admin pages only (CSS also arrives via :app / easymde.css). %>
+    <%= javascript_include_tag "easymde.min" %>
+    <%= javascript_include_tag "turndown.min" %>
+    <%= javascript_importmap_tags "admin" %>
+
+  </head>
+  <body class="admin">
+    <header class="admin-bar">
+      <a href="<%= admin_posts_path %>" class="admin-brand">Marmalade</a>
+      <nav class="admin-nav">
+        <%= link_to "Posts", admin_posts_path %>
+        <%= link_to "New post", new_admin_post_path %>
+        <%= link_to "Comments", admin_comments_path %>
+        <%= link_to "Settings", admin_settings_path %>
+        <%= link_to "Themes", admin_themes_path %>
+        <%= link_to "View site", root_path, target: "_blank", rel: "noopener" %>
+        <%= button_to "Sign out", session_path, method: :delete, class: "link-button" %>
+      </nav>
+    </header>
+
+    <% if notice.present? %>
+      <p class="flash flash-notice" role="status"><%= notice %></p>
+    <% end %>
+    <% if alert.present? %>
+      <p class="flash flash-alert" role="alert"><%= alert %></p>
+    <% end %>
+
+    <main class="admin-main">
+      <%= yield %>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,280 @@
+<% content_for :title, "Site settings — Marmalade" %>
+
+<div class="admin-header">
+  <h1>Site settings</h1>
+</div>
+
+<%= form_with model: @settings, url: admin_settings_path, method: :patch, class: "settings-form", multipart: true do |f| %>
+  <section class="settings-section" id="branding">
+    <h2>Branding</h2>
+    <p>
+      <%= f.label :name, "Site name" %><br>
+      <%= f.text_field :name, required: true %>
+    </p>
+    <p class="hint">Brand name shown in the header and used as the “ — Site” suffix on post and other page titles. Liquid: <code>site.name</code>.</p>
+    <p>
+      <%= f.label :description, "Tagline" %><br>
+      <%= f.text_field :description %>
+    </p>
+
+    <div class="field" data-controller="image-preview">
+      <%= f.label :profile_image, "Profile picture" %><br>
+      <%= f.file_field :profile_image, accept: "image/jpeg,image/png",
+            data: { image_preview_target: "input", action: "change->image-preview#change" } %>
+      <p class="hint">Shown in the site header and used as the default social share image on the home page. JPEG or PNG — JPEGs are compressed; PNGs stay PNG.</p>
+      <div class="image-preview-frame">
+        <% if @settings.profile_image.attached? && @settings.profile_image.blob.persisted? %>
+          <%= image_tag @settings.profile_image, class: "image-preview-thumb", alt: @settings.effective_profile_image_alt,
+                data: { image_preview_target: "current", has_image: "true" } %>
+        <% else %>
+          <p class="hint image-preview-empty" data-image-preview-target="empty">No profile picture yet.</p>
+        <% end %>
+        <img class="image-preview-thumb" data-image-preview-target="preview" alt="" hidden>
+      </div>
+      <p>
+        <%= f.label :profile_image_alt, "Profile picture alt text" %><br>
+        <%= f.text_field :profile_image_alt, placeholder: "#{@settings.name} profile", autocomplete: "off" %>
+      </p>
+      <p class="hint">Blank uses “<%= @settings.name %> profile”. Exposed in Liquid as <code>site.profile_image.alt</code>.</p>
+      <% if @settings.profile_image.attached? %>
+        <p class="hint">Current: <%= @settings.profile_image.filename %> (<%= number_to_human_size(@settings.profile_image.byte_size) %>)</p>
+        <p class="field-checkbox">
+          <%= check_box_tag "site_setting[remove_profile_image]", "1", false %>
+          <%= label_tag "site_setting_remove_profile_image", "Remove profile picture" %>
+        </p>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="settings-section" id="menu">
+    <h2>Menu</h2>
+    <p class="hint">One item per line: <code>Title | /url</code></p>
+    <p>
+      <label for="site_setting_menu_text">Menu items</label><br>
+      <textarea name="site_setting[menu_text]" id="site_setting_menu_text" rows="5"><%=
+        @settings.menu.map { |item| "#{item["title"]} | #{item["url"]}" }.join("\n")
+      %></textarea>
+    </p>
+  </section>
+
+  <section class="settings-section" id="theme">
+    <h2>Theme</h2>
+    <p>
+      <%= f.label :active_theme_key, "Active theme" %><br>
+      <%= f.select :active_theme_key, @themes.map { |t| [ "#{t.name} (#{t.key})", t.key ] } %>
+    </p>
+    <p><%= link_to "Manage theme uploads", admin_themes_path %></p>
+  </section>
+
+  <section class="settings-section" id="theme-settings">
+    <h2>Theme Settings</h2>
+    <% if @theme_schema.settings.empty? %>
+      <p class="hint">The active theme (<%= @active_theme.name %>) does not declare any settings in <code>theme.json</code>.</p>
+    <% else %>
+      <p class="hint">Fields for the active theme: <strong><%= @active_theme.name %></strong> (<code><%= @active_theme.key %></code>). Switching the theme above and saving will show that theme’s fields.</p>
+      <%= hidden_field_tag :theme_settings_theme_key, @active_theme.key %>
+      <% @theme_schema.settings.each do |setting| %>
+        <% field_id = "theme_settings_#{setting.id}" %>
+        <% value = @theme_setting_values[setting.id] %>
+        <% case setting.type %>
+        <% when "boolean" %>
+          <p>
+            <%= hidden_field_tag "theme_settings[#{setting.id}]", "0", id: nil %>
+            <%= check_box_tag "theme_settings[#{setting.id}]", "1", value, id: field_id %>
+            <%= label_tag field_id, setting.label %>
+          </p>
+        <% when "integer" %>
+          <p>
+            <%= label_tag field_id, setting.label %><br>
+            <%= number_field_tag "theme_settings[#{setting.id}]", value, id: field_id %>
+          </p>
+        <% when "select" %>
+          <p>
+            <%= label_tag field_id, setting.label %><br>
+            <%= select_tag "theme_settings[#{setting.id}]",
+                  options_for_select(setting.options.map { |opt| [ opt["label"], opt["value"] ] }, value),
+                  id: field_id %>
+          </p>
+        <% when "markdown" %>
+          <div class="field" data-controller="markdown-editor">
+            <%= label_tag field_id, setting.label %><br>
+            <p class="hint">Markdown (same editor as posts). Stored as markdown; themes receive sanitized HTML via <code>theme.settings.<%= setting.id %></code>.</p>
+            <%= text_area_tag "theme_settings[#{setting.id}]", value,
+                  id: field_id,
+                  rows: 10,
+                  class: "markdown-input",
+                  data: { markdown_editor_target: "input" } %>
+          </div>
+        <% else %>
+          <p>
+            <%= label_tag field_id, setting.label %><br>
+            <%= text_field_tag "theme_settings[#{setting.id}]", value, id: field_id %>
+          </p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="settings-section" id="comments">
+    <h2>Comments</h2>
+    <p>
+      <%= f.check_box :comments_enabled %>
+      <%= f.label :comments_enabled, "Enable comments on posts" %>
+    </p>
+    <p>
+      <%= f.check_box :comments_approval_required %>
+      <%= f.label :comments_approval_required, "Require approval before comments are public" %>
+    </p>
+    <p class="hint">Uncheck approval to auto-publish new comments. Spam honeypot and IP rate limits always apply. Comments are stored even when SMTP is not configured — moderate them in <%= link_to "Comments", admin_comments_path %>.</p>
+  </section>
+
+  <section class="settings-section" id="seo">
+    <h2>SEO</h2>
+    <p class="hint">Homepage document title and meta description. Posts use their own SEO title and description.</p>
+    <p>
+      <%= f.label :site_url, "Site URL" %><br>
+      <%= f.url_field :site_url, placeholder: "https://example.com", autocomplete: "off" %>
+    </p>
+    <p class="hint">
+      Public origin for canonical tags, Open Graph, sitemap locs, robots.txt Sitemap, Atom self/alternate links, and share URLs.
+      Leave blank in local development to use the request host (e.g. <code>http://127.0.0.1:3000</code>).
+      Production should be set here (or via <code>MARMALADE_SITE_URL</code>) so those URLs are not stuck on localhost.
+    </p>
+    <p>
+      <%= f.label :title, "Homepage title" %><br>
+      <%= f.text_field :title, placeholder: @settings.name, autocomplete: "off" %>
+    </p>
+    <p class="hint">Browser/document title for the home page only. Blank uses the site name. Liquid: <code>site.title</code>.</p>
+    <p>
+      <%= f.label :meta_description, "Homepage meta description" %><br>
+      <%= f.text_area :meta_description, rows: 3, placeholder: @settings.description.presence || "Short summary for search results" %>
+    </p>
+    <p class="hint">Used for the home page <code>&lt;meta name="description"&gt;</code> and Open Graph description. Blank falls back to the tagline.</p>
+    <p>
+      <%= f.check_box :sitemap_enabled %>
+      <%= f.label :sitemap_enabled, "Enable sitemap.xml" %>
+    </p>
+    <p class="hint">When enabled, <code>/sitemap.xml</code> lists public posts (respecting each post’s “Exclude from sitemap”), and <code>/robots.txt</code> references it. Atom feed is always at <code>/feed.atom</code>.</p>
+  </section>
+
+  <section class="settings-section" id="newsletter">
+    <h2>Newsletter</h2>
+    <p class="hint">
+      Generic HTTP subscribe: Marmalade posts a JSON body to any provider URL using your API key.
+      Placeholders in URL, auth value, and JSON body: <code>{{email}}</code>, <code>{{list_id}}</code>, <code>{{api_key}}</code>.
+      The API key is encrypted at rest. Until URL and key are set, the public form is hidden.
+      For EmailOctopus, use the full contacts path below — not just <code>https://api.emailoctopus.com/</code>.
+    </p>
+    <% if @settings.newsletter_configured? %>
+      <p class="hint">Status: configured — signup form is shown in the theme header.</p>
+    <% else %>
+      <p class="hint">Status: not configured — form hidden on the public site. (Admin-only note.)</p>
+    <% end %>
+    <p>
+      <%= f.label :newsletter_api_url, "API URL" %><br>
+      <%= f.text_field :newsletter_api_url, placeholder: SiteSetting::DEFAULT_EMAILOCTOPUS_API_URL, autocomplete: "off" %>
+    </p>
+    <p>
+      <%= f.label :newsletter_list_id, "List / audience ID" %><br>
+      <%= f.text_field :newsletter_list_id, placeholder: "EmailOctopus list UUID", autocomplete: "off" %>
+      <span class="hint">Required when the URL includes <code>{{list_id}}</code>.</span>
+    </p>
+    <p>
+      <%= f.label :newsletter_api_key, "API key" %><br>
+      <%= f.password_field :newsletter_api_key, autocomplete: "new-password", value: "", placeholder: (@settings.newsletter_api_key_set? ? "•••••••• (leave blank to keep)" : "") %>
+    </p>
+    <p>
+      <%= f.label :newsletter_http_method, "HTTP method" %><br>
+      <%= f.select :newsletter_http_method, SiteSetting::NEWSLETTER_HTTP_METHODS %>
+    </p>
+    <p>
+      <%= f.label :newsletter_auth_header, "Auth header name" %><br>
+      <%= f.text_field :newsletter_auth_header, placeholder: "Authorization", autocomplete: "off" %>
+    </p>
+    <p>
+      <%= f.label :newsletter_auth_value_template, "Auth header value" %><br>
+      <%= f.text_field :newsletter_auth_value_template, placeholder: "Bearer {{api_key}}", autocomplete: "off" %>
+    </p>
+    <p>
+      <%= f.label :newsletter_json_body, "JSON body template" %><br>
+      <%= f.text_area :newsletter_json_body, rows: 4, placeholder: SiteSetting::DEFAULT_NEWSLETTER_JSON_BODY %>
+    </p>
+    <p>
+      <%= f.label :newsletter_success_message, "Success message" %><br>
+      <%= f.text_field :newsletter_success_message %>
+    </p>
+    <p>
+      <%= f.label :newsletter_error_message, "Error message" %><br>
+      <%= f.text_field :newsletter_error_message %>
+    </p>
+    <details class="hint" open>
+      <summary>EmailOctopus example</summary>
+      <ul>
+        <li>API URL: <code><%= SiteSetting::DEFAULT_EMAILOCTOPUS_API_URL %></code></li>
+        <li>List / audience ID: your EmailOctopus list UUID</li>
+        <li>API key: EmailOctopus API key (v2 / Bearer key)</li>
+        <li>HTTP method: <code>PUT</code></li>
+        <li>Auth header name: <code>Authorization</code></li>
+        <li>Auth header value: <code>Bearer {{api_key}}</code></li>
+        <li>JSON body: <code>{"email_address":"{{email}}","status":"subscribed"}</code></li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="settings-section" id="smtp">
+    <h2>Email (SMTP)</h2>
+    <p class="hint">
+      Mail is built in and ready, but outbound delivery starts only after you configure an external relay
+      (Brevo, Postmark, etc.). Username and password are encrypted at rest. Until then, new comments stay in
+      the <%= link_to "Comments", admin_comments_path %> inbox only.
+    </p>
+    <% if @settings.smtp_configured? %>
+      <p class="hint">Status: configured — comment notifications will email the admin.</p>
+    <% else %>
+      <p class="hint">Status: not configured — inbox only.</p>
+    <% end %>
+    <p>
+      <%= f.label :smtp_host, "SMTP host" %><br>
+      <%= f.text_field :smtp_host, placeholder: "smtp.example.com", autocomplete: "off" %>
+    </p>
+    <p>
+      <%= f.label :smtp_port, "Port" %><br>
+      <%= f.number_field :smtp_port, min: 1, max: 65535 %>
+    </p>
+    <p>
+      <%= f.label :smtp_username, "Username" %><br>
+      <%= f.text_field :smtp_username, autocomplete: "off" %>
+    </p>
+    <p>
+      <%= f.label :smtp_password, "Password" %><br>
+      <%= f.password_field :smtp_password, autocomplete: "new-password", value: "", placeholder: (@settings.smtp_password_set? ? "•••••••• (leave blank to keep)" : "") %>
+    </p>
+    <p>
+      <%= f.label :smtp_from_address, "From address" %><br>
+      <%= f.email_field :smtp_from_address, placeholder: "blog@example.com" %>
+    </p>
+  </section>
+
+  <section class="settings-section" id="advanced">
+    <h2>Advanced</h2>
+    <p>
+      <%= f.label :header_scripts, "Header scripts (admin-controlled)" %><br>
+      <%= f.text_area :header_scripts, rows: 4 %>
+    </p>
+  </section>
+
+  <p><%= f.submit "Save settings", class: "button button-primary" %></p>
+<% end %>
+
+<section class="settings-section" id="smtp-test">
+  <h2>Send test email</h2>
+  <p class="hint">Saves are independent — configure and save SMTP above first, then send a test to your admin account.</p>
+  <%= button_to "Send test email", test_email_admin_settings_path, method: :post, class: "button" %>
+</section>
+
+<section class="settings-section" id="export">
+  <h2>Export</h2>
+  <p class="hint">Download a zip of every post as markdown plus uploaded files. Format is plain enough to re-import later.</p>
+  <p><%= link_to "Download content export", admin_export_path, class: "button" %></p>
+</section>
+
