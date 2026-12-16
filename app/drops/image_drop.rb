@@ -13,12 +13,16 @@ class ImageDrop < Liquid::Drop
     !present?
   end
 
+  # Absolute blob URL (uses Site URL / default_url_options). Prefer #path for
+  # in-page <img src> so images keep working when the configured public host
+  # differs from the request host (e.g. Railway preview before DNS cutover).
   def url
     return "" unless present?
 
     @view.rails_blob_url(@attachment, only_path: false)
   end
 
+  # Same-origin relative blob path — correct for theme <img src>.
   def path
     return "" unless present?
 
@@ -44,7 +48,7 @@ class ImageDrop < Liquid::Drop
       variant = Images::Variants.variant_for(@attachment, width: w)
       next unless variant
 
-      "#{@view.rails_representation_url(variant, only_path: false)} #{w}w"
+      "#{@view.rails_representation_path(variant, only_path: true)} #{w}w"
     }.join(", ")
   rescue StandardError => e
     Rails.logger.warn("[images] srcset failed: #{e.class}: #{e.message}")
@@ -60,7 +64,7 @@ class ImageDrop < Liquid::Drop
     return "" unless present?
 
     attrs = {
-      "src" => url,
+      "src" => path,
       "alt" => alt,
       "loading" => "lazy",
       "decoding" => "async"

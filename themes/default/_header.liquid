@@ -6,7 +6,7 @@
   <a class="mobile-site-title-link" href="{{ site.url }}" rel="home">
     <span class="mobile-site-title-text">{{ site.name }}</span>
     {% if site.profile_image %}
-    <img class="site-profile-image" src="{{ site.profile_image.url }}" alt="{{ site.profile_image.alt | escape }}" width="48" height="48">
+    <img class="site-profile-image" src="{{ site.profile_image.path }}" alt="{{ site.profile_image.alt | escape }}" width="48" height="48">
     {% endif %}
   </a>
 </div>
@@ -20,7 +20,7 @@
       <a class="site-title-link" href="{{ site.url }}" title="{{ site.name | escape }}" rel="home" itemprop="url">
         <span class="site-title-text" itemprop="name">{{ site.name }}</span>
         {% if site.profile_image %}
-        <img class="site-profile-image" src="{{ site.profile_image.url }}" alt="{{ site.profile_image.alt | escape }}" width="96" height="96" itemprop="logo">
+        <img class="site-profile-image" src="{{ site.profile_image.path }}" alt="{{ site.profile_image.alt | escape }}" width="96" height="96" itemprop="logo">
         {% endif %}
       </a>
       {% if page.is_home %}

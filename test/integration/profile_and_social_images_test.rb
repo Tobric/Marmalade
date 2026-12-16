@@ -41,6 +41,30 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
     assert_match %r{\Aimage/}, response.media_type
   end
 
+  test "profile image img src stays same-origin when Site URL differs from request host" do
+    @settings.profile_image.attach(
+      io: StringIO.new(minimal_jpeg_bytes),
+      filename: "profile.jpg",
+      content_type: "image/jpeg"
+    )
+    @settings.update!(site_url: "https://tobyrichardson.net")
+
+    get root_path
+    assert_response :success
+
+    img_srcs = response.body.scan(/class="site-profile-image"[^>]*src="([^"]+)"/).flatten
+    assert_operator img_srcs.size, :>=, 1
+    img_srcs.each do |src|
+      assert_match %r{\A/rails/active_storage/}, src,
+        "in-page profile img must be a relative Active Storage path, got #{src}"
+      assert_no_match %r{\Ahttps?://}, src
+      assert_not_includes src, "tobyrichardson.net"
+    end
+
+    og_image = response.body[/<meta property="og:image" content="([^"]+)">/, 1]
+    assert_match %r{\Ahttps://tobyrichardson\.net/rails/active_storage/}, og_image
+  end
+
   test "admin settings form labels profile picture without URL field" do
     get admin_settings_url
     assert_response :success
