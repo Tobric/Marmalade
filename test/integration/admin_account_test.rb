@@ -19,6 +19,10 @@ class AdminAccountTest < ActionDispatch::IntegrationTest
     assert_select "input[name='user[current_password]']"
     assert_select "input[name='user[password]']"
     assert_select "input[name='user[password_confirmation]']"
+    assert_select "input[type=submit][value=?]", "Save email"
+    assert_select "input[type=submit][value=?]", "Update password"
+    # Account page must not wrap fields in settings-section-body (CSS display:none).
+    assert_select ".settings-section-body", count: 0
   end
 
   test "updates email address" do
