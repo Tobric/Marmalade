@@ -1,4 +1,10 @@
-<%= form_with model: [:admin, post], class: "post-form", multipart: true do |f| %>
+<%= form_with model: [:admin, post], class: "post-form", multipart: true,
+      data: {
+        controller: "focus-mode draft-autosave",
+        focus_mode_storage_key_value: "marmalade-post-focus",
+        draft_autosave_post_id_value: post.persisted? ? post.id : 0,
+        draft_autosave_server_updated_at_value: post.persisted? ? (post.updated_at.to_i * 1000) : 0
+      } do |f| %>
   <% if post.errors.any? %>
     <div class="form-errors" role="alert">
       <p><%= pluralize(post.errors.count, "error") %> prevented saving:</p>
@@ -10,112 +16,121 @@
     </div>
   <% end %>
 
-  <div class="field">
-    <%= f.label :title %>
-    <%= f.text_field :title, required: true, autofocus: post.new_record? %>
+  <div class="post-form-toolbar" data-focus-mode-target="toolbar">
+    <p class="draft-autosave-status" data-draft-autosave-target="statusBanner" hidden></p>
+    <button type="button"
+            class="button"
+            data-action="focus-mode#toggle"
+            data-focus-mode-target="toggle"
+            aria-pressed="false">
+      Focus mode
+    </button>
   </div>
 
-  <div class="field field-inline">
+  <div class="focus-chrome" data-focus-mode-target="focusChrome" hidden>
+    <div class="focus-chrome-cluster" data-focus-mode-target="cluster">
+      <button type="button"
+              class="focus-chrome-burger"
+              data-focus-mode-target="burger"
+              data-action="focus-mode#toggleToolbarPin"
+              aria-pressed="false"
+              aria-label="Pin formatting toolbar"
+              title="Pin formatting toolbar">
+        <span class="focus-chrome-burger-lines" aria-hidden="true"></span>
+      </button>
+      <span class="focus-chrome-words"
+            data-focus-mode-target="wordCount"
+            title="0 words">0 words</span>
+    </div>
+  </div>
+
+  <div class="field post-form-meta" data-focus-mode-target="chrome">
+    <%= f.label :title %>
+    <%= f.text_field :title, required: true, autofocus: post.new_record?,
+          data: { draft_autosave_target: "title", action: "input->draft-autosave#queueSave" } %>
+  </div>
+
+  <div class="field field-inline post-form-meta" data-focus-mode-target="chrome">
     <%= f.label :slug %>
-    <%= f.text_field :slug, placeholder: "auto from title if blank" %>
+    <%= f.text_field :slug, placeholder: "auto from title if blank",
+          data: { draft_autosave_target: "slug", action: "input->draft-autosave#queueSave" } %>
     <p class="hint">Leave blank to generate. Custom collisions show an error; generated slugs get a numeric suffix.</p>
   </div>
 
-  <div class="field" data-controller="markdown-editor">
-    <%= f.label :body_markdown, "Body" %>
-    <p class="hint">
-      Paste rich text to convert links, bold, italics, and headings to Markdown.
-      Or load a plain <code>.md</code> file into the editor (does not save until you click
-      <%= post.persisted? ? "Save" : "Create" %>).
-      Files with YAML frontmatter are rejected. Slug is never taken from the filename.
+  <div class="field post-form-body">
+    <%= f.label :body, "Body", data: { focus_mode_target: "chrome" } %>
+    <p class="hint" data-focus-mode-target="chrome">
+      Write in Lexxy — headings, lists, links, code, and images. Markdown shortcuts work while typing. Drafts autosave in this browser.
     </p>
-    <div class="field-inline markdown-file-load">
-      <label for="markdown_file_load">Load from .md</label>
-      <input type="file"
-             id="markdown_file_load"
-             accept=".md,text/markdown,text/plain"
-             data-markdown-editor-target="file"
-             data-action="change->markdown-editor#loadFile">
-    </div>
-    <%= f.text_area :body_markdown,
-          rows: 18,
-          data: { markdown_editor_target: "input" },
-          class: "markdown-input" %>
+    <%= f.rich_text_area :body, class: "lexxy-content post-body-editor",
+          headings: '["h1","h2","h3","h4","h5","h6"]',
+          data: {
+            controller: "lexxy-image-alt",
+            draft_autosave_target: "body",
+            action: "lexxy:change->draft-autosave#queueSave lexxy:initialize->draft-autosave#editorReady"
+          } %>
   </div>
 
-  <fieldset class="fieldset">
+  <fieldset class="fieldset" data-focus-mode-target="chrome">
     <legend>Images</legend>
-    <p class="hint">JPEG and PNG only. JPEGs are resized/compressed at 480 / 800 / 1200px (quality ~80, EXIF stripped); PNGs are resized but kept as PNG. WebP is deferred. Use Liquid <code>post.featured_image.tag</code> / <code>post.images</code> (srcset + lazy loading). Alt text is exposed as <code>.alt</code>.</p>
-    <div class="field" data-controller="image-preview">
+    <p class="hint">
+      Featured and social images below. Put article images inline in the body with Lexxy
+      (click an image to edit caption and alt). JPEGs are resized/compressed at 480 / 800 / 1200px
+      (quality ~80, EXIF stripped); PNGs are resized but kept as PNG.
+    </p>
+
+    <% featured_present = post.featured_image.attached? && post.featured_image.blob.persisted? %>
+    <div class="image-slot" data-controller="image-preview">
       <%= f.label :featured_image, "Featured image" %>
       <%= f.file_field :featured_image, accept: "image/jpeg,image/png",
             data: { image_preview_target: "input", action: "change->image-preview#change" } %>
-      <div class="image-preview-frame">
-        <% if post.featured_image.attached? && post.featured_image.blob.persisted? %>
-          <%= image_tag post.featured_image, class: "image-preview-thumb", alt: post.effective_featured_image_alt,
-                data: { image_preview_target: "current", has_image: "true" } %>
-        <% else %>
-          <p class="hint image-preview-empty" data-image-preview-target="empty">No featured image yet.</p>
-        <% end %>
-        <img class="image-preview-thumb" data-image-preview-target="preview" alt="" hidden>
+      <div class="image-slot-media">
+        <div class="image-preview-frame">
+          <% if featured_present %>
+            <%= image_tag post.featured_image, class: "image-preview-thumb", alt: "",
+                  data: { image_preview_target: "current", has_image: "true" } %>
+          <% else %>
+            <p class="hint image-preview-empty" data-image-preview-target="empty">No featured image yet.</p>
+          <% end %>
+          <img class="image-preview-thumb" data-image-preview-target="preview" alt="" hidden>
+        </div>
+        <div class="image-slot-alt" data-image-preview-target="alt" <%= "hidden" unless featured_present %>>
+          <%= f.label :featured_image_alt, "Alt text for featured image" %>
+          <%= f.text_field :featured_image_alt, value: post.featured_image_alt.to_s, autocomplete: "off", placeholder: "" %>
+        </div>
       </div>
-      <div class="field field-inline">
-        <%= f.label :featured_image_alt, "Alt text" %>
-        <%= f.text_field :featured_image_alt, placeholder: post.title.presence || "Post title" %>
-        <p class="hint">Blank uses the post title.</p>
-      </div>
-      <% if post.featured_image.attached? %>
-        <p class="hint">Current: <%= post.featured_image.filename %> (<%= number_to_human_size(post.featured_image.byte_size) %>)</p>
+      <% if featured_present %>
+        <p class="hint"><%= post.featured_image.filename %> (<%= number_to_human_size(post.featured_image.byte_size) %>)</p>
         <p class="field-checkbox">
           <%= check_box_tag "post[remove_featured_image]", "1", false %>
           <%= label_tag "post_remove_featured_image", "Remove featured image" %>
         </p>
       <% end %>
     </div>
-    <div class="field">
-      <%= f.label :images, "Additional images" %>
-      <%= f.file_field :images, multiple: true, accept: "image/jpeg,image/png" %>
-      <% if post.images.attached? %>
-        <ul class="image-alt-list">
-          <% post.images.each do |image| %>
-            <li>
-              <p class="hint">
-                <%= image.filename %> —
-                <code><%= rails_blob_path(image, only_path: true) %></code>
-                (paste into markdown as <code>![alt](<%= rails_blob_path(image, only_path: true) %>)</code>)
-              </p>
-              <div class="field field-inline">
-                <%= label_tag "post_images_alts_#{image.blob_id}", "Alt text" %>
-                <%= text_field_tag "post[images_alts][#{image.blob_id}]", post.alt_for_image(image),
-                      id: "post_images_alts_#{image.blob_id}",
-                      placeholder: "Optional" %>
-              </div>
-            </li>
-          <% end %>
-        </ul>
-      <% end %>
-    </div>
-    <div class="field" data-controller="image-preview">
+
+    <% social_present = post.social_image.attached? && post.social_image.blob.persisted? %>
+    <div class="image-slot" data-controller="image-preview">
       <%= f.label :social_image, "Social share image" %>
       <%= f.file_field :social_image, accept: "image/jpeg,image/png",
             data: { image_preview_target: "input", action: "change->image-preview#change" } %>
-      <p class="hint">Used for Open Graph / social previews when this post is shared. Falls back to the featured image if blank. JPEG or PNG.</p>
-      <div class="image-preview-frame">
-        <% if post.social_image.attached? && post.social_image.blob.persisted? %>
-          <%= image_tag post.social_image, class: "image-preview-thumb", alt: post.effective_social_image_alt,
-                data: { image_preview_target: "current", has_image: "true" } %>
-        <% else %>
-          <p class="hint image-preview-empty" data-image-preview-target="empty">No social share image yet.</p>
-        <% end %>
-        <img class="image-preview-thumb" data-image-preview-target="preview" alt="" hidden>
+      <p class="hint">Open Graph / social previews. Falls back to the featured image if blank.</p>
+      <div class="image-slot-media">
+        <div class="image-preview-frame">
+          <% if social_present %>
+            <%= image_tag post.social_image, class: "image-preview-thumb", alt: "",
+                  data: { image_preview_target: "current", has_image: "true" } %>
+          <% else %>
+            <p class="hint image-preview-empty" data-image-preview-target="empty">No social share image yet.</p>
+          <% end %>
+          <img class="image-preview-thumb" data-image-preview-target="preview" alt="" hidden>
+        </div>
+        <div class="image-slot-alt" data-image-preview-target="alt" <%= "hidden" unless social_present %>>
+          <%= f.label :social_image_alt, "Alt text for social share image" %>
+          <%= f.text_field :social_image_alt, value: post.social_image_alt.to_s, autocomplete: "off", placeholder: "" %>
+        </div>
       </div>
-      <div class="field field-inline">
-        <%= f.label :social_image_alt, "Alt text" %>
-        <%= f.text_field :social_image_alt, placeholder: post.title.presence || "Post title" %>
-        <p class="hint">Blank uses the post title.</p>
-      </div>
-      <% if post.social_image.attached? %>
-        <p class="hint">Current: <%= post.social_image.filename %> (<%= number_to_human_size(post.social_image.byte_size) %>)</p>
+      <% if social_present %>
+        <p class="hint"><%= post.social_image.filename %> (<%= number_to_human_size(post.social_image.byte_size) %>)</p>
         <p class="field-checkbox">
           <%= check_box_tag "post[remove_social_image]", "1", false %>
           <%= label_tag "post_remove_social_image", "Remove social share image" %>
@@ -124,45 +139,76 @@
     </div>
   </fieldset>
 
-  <fieldset class="fieldset">
+  <fieldset class="fieldset" data-focus-mode-target="chrome"
+            data-controller="publish-schedule">
     <legend>Publishing</legend>
     <div class="field field-inline">
       <%= f.label :status %>
-      <%= f.select :status, Post.statuses.keys.map { |s| [s.humanize, s] } %>
+      <%= f.select :status, Post.statuses.keys.map { |s| [s.humanize, s] },
+            {},
+            data: {
+              publish_schedule_target: "status",
+              draft_autosave_target: "status",
+              action: "change->publish-schedule#sync change->draft-autosave#queueSave"
+            } %>
     </div>
-    <div class="field field-inline">
+    <div class="field field-inline publish-when">
       <%= f.label :published_at, "Publish date" %>
-      <%= f.date_field :published_at, value: post.published_at&.to_date %>
-      <p class="hint">Date only. Required for scheduled; set automatically when publishing if blank.</p>
+      <%= f.date_field :published_at, value: post.published_at&.in_time_zone&.to_date,
+            data: { draft_autosave_target: "publishedAt", action: "change->draft-autosave#queueSave input->draft-autosave#queueSave" } %>
+      <div class="publish-time-wrap"
+           data-publish-schedule-target="timeWrap"
+           <%= "hidden" unless post.scheduled? %>>
+        <label for="post_published_at_time">Publish time</label>
+        <input type="time"
+               name="post[published_at_time]"
+               id="post_published_at_time"
+               value="<%= post.published_at&.in_time_zone&.strftime("%H:%M") %>"
+               data-publish-schedule-target="time"
+               data-draft-autosave-target="publishedAtTime"
+               data-action="change->draft-autosave#queueSave input->draft-autosave#queueSave"
+               <%= "disabled" unless post.scheduled? %>>
+      </div>
+      <p class="hint" data-publish-schedule-target="hint">
+        <% if post.scheduled? %>
+          Date and time required for scheduled posts (app timezone).
+        <% else %>
+          Date only. Set automatically when publishing if blank.
+        <% end %>
+      </p>
     </div>
   </fieldset>
 
-  <fieldset class="fieldset">
+  <fieldset class="fieldset" data-focus-mode-target="chrome">
     <legend>SEO</legend>
     <p class="hint">Blank fields use auto-generated defaults (title, excerpt, post URL).</p>
     <div class="field">
       <%= f.label :seo_title, "SEO title" %>
-      <%= f.text_field :seo_title, placeholder: post.title.presence || "Post title" %>
+      <%= f.text_field :seo_title, placeholder: post.title.presence || "Post title",
+            data: { draft_autosave_target: "seoTitle", action: "input->draft-autosave#queueSave" } %>
     </div>
     <div class="field">
       <%= f.label :seo_description, "SEO description" %>
-      <%= f.text_area :seo_description, rows: 3, placeholder: "Auto from body excerpt" %>
+      <%= f.text_area :seo_description, rows: 3, placeholder: "Auto from body excerpt",
+            data: { draft_autosave_target: "seoDescription", action: "input->draft-autosave#queueSave" } %>
     </div>
     <div class="field">
       <%= f.label :canonical_url, "Canonical URL" %>
-      <%= f.url_field :canonical_url, placeholder: "Defaults to this post’s URL" %>
+      <%= f.url_field :canonical_url, placeholder: "Defaults to this post’s URL",
+            data: { draft_autosave_target: "canonicalUrl", action: "input->draft-autosave#queueSave" } %>
     </div>
     <div class="field field-checkbox">
-      <%= f.check_box :exclude_from_sitemap %>
+      <%= f.check_box :exclude_from_sitemap,
+            data: { draft_autosave_target: "excludeFromSitemap", action: "change->draft-autosave#queueSave" } %>
       <%= f.label :exclude_from_sitemap, "Exclude from sitemap" %>
     </div>
   </fieldset>
 
-  <div class="form-actions">
+  <div class="form-actions" data-focus-mode-target="actions">
     <%= f.submit post.persisted? ? "Save post" : "Create post", class: "button button-primary" %>
-    <%= link_to "Cancel", admin_posts_path, class: "button" %>
+    <%= link_to "Cancel", admin_posts_path, class: "button", data: { focus_mode_target: "chrome" } %>
     <% if post.persisted? %>
-      <%= link_to "Delete", admin_post_path(post), data: { turbo_method: :delete, turbo_confirm: "Delete this post?" }, class: "button button-danger" %>
+      <%= link_to "Delete", admin_post_path(post), data: { turbo_method: :delete, turbo_confirm: "Delete this post?", focus_mode_target: "chrome" }, class: "button button-danger" %>
     <% end %>
   </div>
 <% end %>

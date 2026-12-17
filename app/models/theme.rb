@@ -9,33 +9,55 @@ class Theme < ApplicationRecord
   validates :name, presence: true
   validates :api_version, numericality: { only_integer: true, greater_than: 0 }
 
+  after_save :clear_settings_memo!, if: :saved_change_to_settings_data?
+
   scope :usable, -> { where(broken: false) }
 
   def self.bundled_root
     Rails.root.join("themes", BUNDLED_KEY)
   end
 
+  # Idempotent: create once; update only when bundled metadata drifted.
+  # Avoids per-request update!/validation thrash while staying safe across
+  # transactional tests (no process-wide AR memo).
   def self.ensure_bundled!
-    find_or_create_by!(key: BUNDLED_KEY) do |theme|
-      theme.name = "Default"
-      theme.source = :bundled
-      theme.root_path = bundled_root.to_s
-      theme.api_version = API_VERSION
-      theme.broken = false
-      theme.settings_data = "{}"
-    end.tap do |theme|
-      theme.update!(root_path: bundled_root.to_s, broken: false, validation_error: nil) if theme.bundled?
+    expected_root = bundled_root.to_s
+    theme = find_by(key: BUNDLED_KEY)
+
+    if theme.nil?
+      theme = create!(
+        key: BUNDLED_KEY,
+        name: "Default",
+        source: :bundled,
+        root_path: expected_root,
+        api_version: API_VERSION,
+        broken: false,
+        settings_data: "{}"
+      )
+    elsif theme.bundled?
+      drifted = theme.root_path != expected_root || theme.broken? || theme.validation_error.present?
+      theme.update!(root_path: expected_root, broken: false, validation_error: nil) if drifted
     end
+
+    theme
   end
 
+  # Prefer a single usable lookup. Boot/initializer already ensure_bundled!;
+  # only recreate the bundled row when the configured theme is missing/unreadable.
   def self.active
-    ensure_bundled!
-    settings = SiteSetting.current
-    theme = usable.find_by(key: settings.active_theme_key)
+    key = active_theme_key_without_attachment_preload
+    theme = usable.find_by(key: key)
     return theme if theme&.readable?
 
     ensure_bundled!
   end
+
+  def self.active_theme_key_without_attachment_preload
+    Current.site_setting&.active_theme_key.presence ||
+      SiteSetting.order(:id).limit(1).pick(:active_theme_key).presence ||
+      BUNDLED_KEY
+  end
+  private_class_method :active_theme_key_without_attachment_preload
 
   def absolute_root
     path = root_path.presence || (bundled? ? self.class.bundled_root.to_s : nil)
@@ -70,7 +92,7 @@ class Theme < ApplicationRecord
   end
 
   def resolved_settings
-    settings_schema.resolve(stored_settings)
+    @resolved_settings ||= settings_schema.resolve(stored_settings)
   end
 
   def setting(id)
@@ -78,8 +100,19 @@ class Theme < ApplicationRecord
   end
 
   def update_settings!(input)
+    previous_limit = setting("excerpt_word_limit")
     coerced = settings_schema.coerce_input(input)
     merged = stored_settings.merge(coerced)
     update!(settings_data: merged.to_json)
+    clear_settings_memo!
+    next_limit = setting("excerpt_word_limit")
+    if previous_limit.to_i != next_limit.to_i
+      Post.refresh_excerpts!(word_limit: next_limit || 150)
+    end
+  end
+
+  def clear_settings_memo!
+    @settings_schema = nil
+    @resolved_settings = nil
   end
 end

@@ -3,7 +3,7 @@ class FeedsController < ApplicationController
 
   def show
     @settings = SiteSetting.current
-    @posts = Post.publicly_visible.newest_first.limit(50)
+    @posts = Post.publicly_visible.newest_first.with_attached_social_image.with_attached_featured_image.limit(50)
 
     respond_to do |format|
       format.atom { render layout: false }

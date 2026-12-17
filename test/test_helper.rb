@@ -11,6 +11,10 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
+    teardown do
+      Current.reset
+      Themes::Renderer.clear_template_cache!
+    end
   end
 end
+

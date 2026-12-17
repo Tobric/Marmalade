@@ -6,15 +6,12 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= yield :head %>
+    <%= stylesheet_link_tag "lexxy", "data-turbo-track": "reload" %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
-    <%# EasyMDE + Turndown UMD — admin pages only (CSS also arrives via :app / easymde.css). %>
-    <%= javascript_include_tag "easymde.min" %>
-    <%= javascript_include_tag "turndown.min" %>
     <%= javascript_importmap_tags "admin" %>
-
   </head>
   <body class="admin">
-    <header class="admin-bar">
+    <header class="admin-bar" data-focus-chrome>
       <a href="<%= admin_posts_path %>" class="admin-brand">Marmalade</a>
       <nav class="admin-nav">
         <%= link_to "Posts", admin_posts_path %>
@@ -28,10 +25,10 @@
     </header>
 
     <% if notice.present? %>
-      <p class="flash flash-notice" role="status"><%= notice %></p>
+      <p class="flash flash-notice" role="status" data-focus-chrome><%= notice %></p>
     <% end %>
     <% if alert.present? %>
-      <p class="flash flash-alert" role="alert"><%= alert %></p>
+      <p class="flash flash-alert" role="alert" data-focus-chrome><%= alert %></p>
     <% end %>
 
     <main class="admin-main">

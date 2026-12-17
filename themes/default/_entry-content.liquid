@@ -1,7 +1,4 @@
-<div class="entry-content" itemprop="mainEntityOfPage">
-  {% if post.seo.description != blank %}
-  <meta itemprop="description" content="{{ post.seo.description | escape }}">
-  {% endif %}
+<div class="entry-content">
   {% if post.featured_image %}
   <figure class="entry-featured-image">
     {{ post.featured_image.tag }}

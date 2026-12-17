@@ -1,0 +1,23 @@
+<%
+  alt_text = blob.try(:alt).to_s
+  caption_text = blob.try(:caption).presence
+%>
+<figure class="attachment attachment--<%= blob.representable? ? "preview" : "file" %> attachment--<%= blob.filename.extension %>">
+  <% if blob.representable? %>
+    <%
+      image_source =
+        if Images::Variants.processor_available?
+          blob.representation(resize_to_limit: local_assigns[:in_gallery] ? [ 800, 600 ] : [ 1024, 768 ])
+        else
+          blob
+        end
+    %>
+    <%= image_tag image_source, alt: alt_text, loading: "lazy" %>
+  <% end %>
+
+  <% if caption_text %>
+    <figcaption class="attachment__caption">
+      <%= caption_text %>
+    </figcaption>
+  <% end %>
+</figure>

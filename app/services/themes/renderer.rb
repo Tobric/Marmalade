@@ -5,18 +5,30 @@ module Themes
     RENDER_LENGTH_LIMIT = 1_000_000
     ASSIGN_SCORE_LIMIT = 50_000
 
-    def self.render(template_name, assigns: {}, registers: {})
-      new.render(template_name, assigns: assigns, registers: registers)
-    end
+    @template_cache = {}
+    @template_cache_mutex = Mutex.new
 
-    def self.render_partial(partial_name, assigns: {}, registers: {})
-      new.render_partial(partial_name, assigns: assigns, registers: registers)
+    class << self
+      attr_reader :template_cache, :template_cache_mutex
+
+      def render(template_name, assigns: {}, registers: {}, theme: nil)
+        new(theme: theme).render(template_name, assigns: assigns, registers: registers)
+      end
+
+      def render_partial(partial_name, assigns: {}, registers: {}, theme: nil)
+        new(theme: theme).render_partial(partial_name, assigns: assigns, registers: registers)
+      end
+
+      def clear_template_cache!
+        template_cache_mutex.synchronize { template_cache.clear }
+      end
     end
 
     def initialize(theme: nil)
       @theme = theme || Theme.active
       @root = @theme.absolute_root
       raise RenderError, "theme root missing" unless @root&.directory?
+      @file_systems = {}
     end
 
     def render(template_name, assigns: {}, registers: {})
@@ -46,14 +58,13 @@ module Themes
       end
       @theme = Theme.ensure_bundled!
       @root = @theme.absolute_root
+      @file_systems = {}
       yield @theme
     end
 
     def render_template(theme, name, assigns, registers)
-      fs = FileSystem.new(theme.absolute_root)
-      source = fs.read_template_file(name)
-      env = liquid_environment(fs)
-      template = Liquid::Template.parse(source, environment: env)
+      fs = file_system_for(theme)
+      template = compiled_template(theme, name, fs)
       template.render!(
         stringify_keys(assigns),
         registers: registers.merge(file_system: fs),
@@ -62,6 +73,28 @@ module Themes
       )
     rescue Liquid::FileSystemError => e
       raise RenderError, e.message
+    end
+
+    def file_system_for(theme)
+      key = theme.id || theme.key
+      @file_systems[key] ||= FileSystem.new(theme.absolute_root)
+    end
+
+    def compiled_template(theme, name, fs)
+      path = fs.resolve(name)
+      raise RenderError, "Template not found: #{name}" unless path
+
+      mtime = path.mtime.to_i
+      cache_key = "#{theme.key}:#{name}:#{mtime}:#{path}"
+
+      self.class.template_cache_mutex.synchronize do
+        cache = self.class.template_cache
+        return cache[cache_key] if cache[cache_key]
+
+        source = path.read
+        env = liquid_environment(fs)
+        cache[cache_key] = Liquid::Template.parse(source, environment: env)
+      end
     end
 
     def liquid_environment(file_system)

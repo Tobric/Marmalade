@@ -19,7 +19,8 @@ module Posts
         return Post.none if ids.empty?
 
         # Preserve FTS rank order.
-        Post.publicly_visible.where(id: ids).sort_by { |post| ids.index(post.id) }
+        Post.publicly_visible.with_attached_featured_image.includes(:tags)
+          .where(id: ids).sort_by { |post| ids.index(post.id) }
       end
 
       def count(query)
@@ -40,7 +41,7 @@ module Posts
             "INSERT INTO #{TABLE}(rowid, title, body) VALUES (?, ?, ?)",
             post.id,
             post.title.to_s,
-            post.body_markdown.to_s
+            post.body_plain_text
           )
         )
       end

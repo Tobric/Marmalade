@@ -6,7 +6,7 @@ class ContentExportTest < ActiveSupport::TestCase
     @post = Post.create!(
       title: "Export Sample",
       slug: "export-sample",
-      body_markdown: "Body with **markdown**.",
+      body: "<p>Body with <strong>emphasis</strong>.</p>",
       status: "published",
       published_at: Time.current,
       seo_title: "SEO Export",
@@ -25,7 +25,7 @@ class ContentExportTest < ActiveSupport::TestCase
     )
   end
 
-  test "builds zip with markdown uploads and manifest" do
+  test "builds zip with html uploads and manifest" do
     buffer = ContentExport.call
     entries = {}
 
@@ -35,30 +35,21 @@ class ContentExportTest < ActiveSupport::TestCase
       end
     end
 
-    assert entries.key?("posts/export-sample.md")
-    assert_equal "# Export Sample\n\nBody with **markdown**.\n", entries["posts/export-sample.md"]
+    assert entries.key?("posts/export-sample.html")
+    assert_includes entries["posts/export-sample.html"], "<strong>emphasis</strong>"
 
     featured = entries.keys.find { |name| name.start_with?("uploads/export-sample/featured_image") }
     assert featured, "expected featured image in zip"
     assert entries[featured].bytesize.positive?
 
     manifest = JSON.parse(entries.fetch("manifest.json"))
-    assert_equal 1, manifest["version"]
+    assert_equal 2, manifest["version"]
+    assert_equal "action_text_html", manifest["format"]
     post_meta = manifest["posts"].find { |row| row["slug"] == "export-sample" }
     assert_equal "published", post_meta["status"]
     assert_equal "SEO Export", post_meta["seo_title"]
     assert_equal [ "News" ], post_meta["tags"]
-    assert_equal "posts/export-sample.md", post_meta["markdown"]
+    assert_equal "posts/export-sample.html", post_meta["body_html"]
     assert_equal featured, post_meta["featured_image"]
-
-    # Markdown stays importable without frontmatter.
-    assert_not MarkdownUploader.contains_frontmatter?(entries["posts/export-sample.md"])
-    imported = MarkdownUploader.import!(
-      io: StringIO.new(entries["posts/export-sample.md"]),
-      filename: "export-sample.md",
-      overwrite: false
-    )
-    assert_equal "Export Sample", imported.title
-    assert_includes imported.body_markdown, "Body with **markdown**."
   end
 end

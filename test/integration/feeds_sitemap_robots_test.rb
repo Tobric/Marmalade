@@ -8,14 +8,14 @@ class FeedsSitemapRobotsTest < ActionDispatch::IntegrationTest
     @visible = Post.create!(
       title: "Visible Post",
       slug: "visible-post",
-      body_markdown: "Hello **world**",
+      body: "Hello **world**",
       status: "published",
       published_at: Time.current
     )
     @excluded = Post.create!(
       title: "Excluded Post",
       slug: "excluded-post",
-      body_markdown: "Secret",
+      body: "Secret",
       status: "published",
       published_at: Time.current,
       exclude_from_sitemap: true
@@ -23,7 +23,7 @@ class FeedsSitemapRobotsTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "Draft Post",
       slug: "draft-post",
-      body_markdown: "Nope",
+      body: "Nope",
       status: "draft"
     )
   end

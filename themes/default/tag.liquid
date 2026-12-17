@@ -1,7 +1,7 @@
 <header class="header">
-  <h1 class="entry-title" itemprop="name">{{ tag.name }}</h1>
+  <h1 class="entry-title">{{ tag.name }}</h1>
   {% if tag.description != blank %}
-  <div class="archive-meta" itemprop="description">{{ tag.description }}</div>
+  <div class="archive-meta">{{ tag.description }}</div>
   {% endif %}
 </header>
 {% for post in posts %}

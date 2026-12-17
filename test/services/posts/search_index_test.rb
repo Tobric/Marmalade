@@ -5,14 +5,14 @@ class Posts::SearchIndexTest < ActiveSupport::TestCase
     Post.create!(
       title: "Morning Notes",
       slug: "morning-notes",
-      body_markdown: "A peculiar marmalade recipe with ginger.",
+      body: "A peculiar marmalade recipe with ginger.",
       status: "published",
       published_at: Time.current
     )
     Post.create!(
       title: "Draft Only",
       slug: "draft-only",
-      body_markdown: "marmalade should not appear",
+      body: "marmalade should not appear",
       status: "draft"
     )
 
@@ -25,7 +25,7 @@ class Posts::SearchIndexTest < ActiveSupport::TestCase
     post = Post.create!(
       title: "Visible Quince",
       slug: "visible-quince",
-      body_markdown: "Quince paste ideas",
+      body: "Quince paste ideas",
       status: "published",
       published_at: Time.current
     )

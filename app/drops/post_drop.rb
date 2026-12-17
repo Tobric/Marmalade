@@ -36,12 +36,21 @@ class PostDrop < Liquid::Drop
   end
 
   def summary
-    word_limit = Integer(@theme.setting("excerpt_word_limit") || 150)
-    result = Themes::Summary.call(@post.body_html, word_limit: word_limit)
-    {
-      "html" => result.html,
-      "has_more" => result.has_more
-    }
+    @summary ||= begin
+      word_limit = Integer(@theme.setting("excerpt_word_limit") || 150)
+      if @post.excerpt_matches_word_limit?(word_limit)
+        {
+          "html" => @post.excerpt_html.to_s,
+          "has_more" => !!@post.excerpt_has_more
+        }
+      else
+        result = Themes::Summary.call(@post.body_html, word_limit: word_limit)
+        {
+          "html" => result.html,
+          "has_more" => result.has_more
+        }
+      end
+    end
   end
 
   def published_at
@@ -68,14 +77,6 @@ class PostDrop < Liquid::Drop
     ImageDrop.new(@post.social_image, view_context: @view, alt: @post.effective_social_image_alt)
   end
 
-  def images
-    return [] unless @post.images.attached?
-
-    @post.images.map { |image|
-      ImageDrop.new(image, view_context: @view, alt: @post.alt_for_image(image))
-    }
-  end
-
   def seo
     {
       "title" => @post.effective_seo_title,
@@ -94,11 +95,11 @@ class PostDrop < Liquid::Drop
   end
 
   def previous
-    neighbor_drop(older_neighbor)
+    @previous ||= neighbor_drop(older_neighbor)
   end
 
   def next
-    neighbor_drop(newer_neighbor)
+    @next ||= neighbor_drop(newer_neighbor)
   end
 
   def tags
@@ -112,26 +113,26 @@ class PostDrop < Liquid::Drop
   private
 
   def stamp
-    @post.published_at || @post.created_at
+    @post.sort_at || @post.published_at || @post.created_at
   end
 
   def older_neighbor
     Post.publicly_visible
       .where(
-        "(COALESCE(published_at, created_at) < ?) OR (COALESCE(published_at, created_at) = ? AND id < ?)",
+        "(sort_at < ?) OR (sort_at = ? AND id < ?)",
         stamp, stamp, @post.id
       )
-      .order(Arel.sql("COALESCE(published_at, created_at) DESC"), id: :desc)
+      .order(sort_at: :desc, id: :desc)
       .first
   end
 
   def newer_neighbor
     Post.publicly_visible
       .where(
-        "(COALESCE(published_at, created_at) > ?) OR (COALESCE(published_at, created_at) = ? AND id > ?)",
+        "(sort_at > ?) OR (sort_at = ? AND id > ?)",
         stamp, stamp, @post.id
       )
-      .order(Arel.sql("COALESCE(published_at, created_at) ASC"), id: :asc)
+      .order(sort_at: :asc, id: :asc)
       .first
   end
 

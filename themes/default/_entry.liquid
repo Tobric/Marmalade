@@ -1,7 +1,7 @@
 <article id="post-{{ post.id }}" class="post">
   <header>
     {% if singular %}
-    <h1 class="entry-title" itemprop="headline">{{ post.title }}</h1>
+    <h1 class="entry-title">{{ post.title }}</h1>
     {% else %}
     <h2 class="entry-title">
       <a href="{{ post.url }}" title="{{ post.title | escape }}" rel="bookmark">{{ post.title }}</a>

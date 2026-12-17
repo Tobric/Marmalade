@@ -5,12 +5,15 @@ class HomeController < ApplicationController
 
   def index
     page = [ params[:page].to_i, 1 ].max
-    scope = Post.publicly_visible.newest_first
+    return if liquid_not_modified?("home")
+
+    scope = Post.publicly_visible.newest_first.with_attached_featured_image
     total = scope.count
-    posts = scope.offset((page - 1) * HOME_PER_PAGE).limit(HOME_PER_PAGE)
+    posts = scope.offset((page - 1) * HOME_PER_PAGE).limit(HOME_PER_PAGE).includes(:tags)
 
     render_liquid(
       "home",
+      check_freshness: false,
       posts: posts,
       pagination: PaginationDrop.new(
         page: page,
@@ -28,7 +31,7 @@ class HomeController < ApplicationController
         og_type: "website",
         og_url: root_url,
         is_home: true,
-        schema_type: "ProfilePage",
+        schema_type: site_settings.homepage_schema_type,
         body_class: "home blog"
       },
       feed: {

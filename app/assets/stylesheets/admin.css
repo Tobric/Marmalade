@@ -165,6 +165,10 @@
   font-size: 0.9rem;
 }
 
+.row-actions .inline-form {
+  display: inline;
+}
+
 .empty, .lede, .hint {
   color: var(--muted);
 }
@@ -197,11 +201,188 @@
   background: #fff;
 }
 
-.post-form textarea.markdown-input {
-  min-height: 18rem;
-  font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
-  font-size: 0.9rem;
-  line-height: 1.5;
+.post-form-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.draft-autosave-status {
+  margin: 0;
+  margin-right: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.draft-autosave-status[hidden] {
+  display: none;
+}
+
+.draft-autosave-revert {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* iA Writer Quattro — edit-only (OFL); not used on the public theme. */
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/ia-writer-quattro/iAWriterQuattroS-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/ia-writer-quattro/iAWriterQuattroS-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/ia-writer-quattro/iAWriterQuattroS-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/ia-writer-quattro/iAWriterQuattroS-BoldItalic.woff2") format("woff2");
+}
+
+.post-form .post-body-editor,
+.post-form-body lexxy-editor {
+  min-height: 22rem;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  /* Lexxy hook: contenteditable padding (edit surface only). */
+  --lexxy-editor-padding: 1.5rem 2.25rem;
+  font-family: "iA Writer Quattro", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.post-form-body lexxy-editor .lexxy-editor__content,
+.post-form-body .post-body-editor .lexxy-editor__content {
+  font-family: inherit;
+}
+
+/* Sibling to Lexxy's caption editor — alt text for the selected inline image. */
+.lexxy-alt-editor {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  background: #fff;
+  resize: none;
+  overflow: hidden;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.lexxy-alt-editor[hidden] {
+  display: none !important;
+}
+
+/* Comfortable writing rhythm in the post editor — not applied to public themes. */
+.post-form-body .post-body-editor .lexxy-editor__content,
+.post-form-body lexxy-editor .lexxy-editor__content {
+  line-height: 1.7;
+}
+
+.post-form-body .post-body-editor.lexxy-content h1,
+.post-form-body .post-body-editor.lexxy-content h2,
+.post-form-body .post-body-editor.lexxy-content h3,
+.post-form-body .post-body-editor.lexxy-content h4,
+.post-form-body .post-body-editor.lexxy-content h5,
+.post-form-body .post-body-editor.lexxy-content h6,
+.post-form-body lexxy-editor.lexxy-content h1,
+.post-form-body lexxy-editor.lexxy-content h2,
+.post-form-body lexxy-editor.lexxy-content h3,
+.post-form-body lexxy-editor.lexxy-content h4,
+.post-form-body lexxy-editor.lexxy-content h5,
+.post-form-body lexxy-editor.lexxy-content h6,
+.post-form-body .lexxy-editor__content h1,
+.post-form-body .lexxy-editor__content h2,
+.post-form-body .lexxy-editor__content h3,
+.post-form-body .lexxy-editor__content h4,
+.post-form-body .lexxy-editor__content h5,
+.post-form-body .lexxy-editor__content h6 {
+  margin-block-start: 1.65em;
+  margin-block-end: 0.55em;
+}
+
+/*
+ * Edit-only heading scale (admin post Lexxy):
+ * Lexxy defaults h1=2rem … h4=1rem. H1 → 120% (2.4rem); H4 stays 1rem;
+ * H2/H3 evenly stepped between them. H5/H6 keep Lexxy’s smaller defaults
+ * (continuing the H1–H4 step would drop below readable size).
+ */
+.post-form-body lexxy-editor,
+.post-form-body .post-body-editor {
+  --marm-h1-size: 2.4rem;
+  --marm-h4-size: 1rem;
+  --marm-heading-step: calc((var(--marm-h1-size) - var(--marm-h4-size)) / 3);
+}
+
+.post-form-body .lexxy-editor__content h1,
+.post-form-body lexxy-editor.lexxy-content h1,
+.post-form-body .post-body-editor.lexxy-content h1 {
+  font-size: var(--marm-h1-size);
+}
+
+.post-form-body .lexxy-editor__content h2,
+.post-form-body lexxy-editor.lexxy-content h2,
+.post-form-body .post-body-editor.lexxy-content h2 {
+  font-size: calc(var(--marm-h1-size) - var(--marm-heading-step));
+}
+
+.post-form-body .lexxy-editor__content h3,
+.post-form-body lexxy-editor.lexxy-content h3,
+.post-form-body .post-body-editor.lexxy-content h3 {
+  font-size: calc(var(--marm-h1-size) - (2 * var(--marm-heading-step)));
+}
+
+.post-form-body .lexxy-editor__content h4,
+.post-form-body lexxy-editor.lexxy-content h4,
+.post-form-body .post-body-editor.lexxy-content h4 {
+  font-size: var(--marm-h4-size);
+}
+
+.post-form-body .lexxy-editor__content h5,
+.post-form-body lexxy-editor.lexxy-content h5,
+.post-form-body .post-body-editor.lexxy-content h5 {
+  font-size: 0.875rem;
+}
+
+.post-form-body .lexxy-editor__content h6,
+.post-form-body lexxy-editor.lexxy-content h6,
+.post-form-body .post-body-editor.lexxy-content h6 {
+  font-size: 0.75rem;
+}
+
+.post-form-body .post-body-editor.lexxy-content > :is(h1, h2, h3, h4, h5, h6):first-child,
+.post-form-body lexxy-editor.lexxy-content > :is(h1, h2, h3, h4, h5, h6):first-child,
+.post-form-body .lexxy-editor__content > :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-block-start: 0.35em;
 }
 
 .fieldset {
@@ -214,6 +395,33 @@
 .fieldset legend {
   padding: 0 0.35rem;
   font-weight: 700;
+}
+
+.publish-when {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.publish-time-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 12rem;
+}
+
+.publish-time-wrap[hidden] {
+  display: none;
+}
+
+.publish-time-wrap input[type="time"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  background: #fff;
 }
 
 .field-checkbox {
@@ -248,36 +456,288 @@
   margin: 0.35rem 0 0;
 }
 
-.image-alt-list {
-  list-style: none;
-  padding: 0;
-  margin: 0.75rem 0 0;
-}
-
-.image-alt-list > li {
-  margin-bottom: 0.85rem;
-  padding-bottom: 0.5rem;
+.image-slot {
+  margin: 1.25rem 0 1.5rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--line);
 }
 
-.image-alt-list > li:last-child {
+.image-slot:last-child {
   border-bottom: 0;
+  padding-bottom: 0;
 }
 
-.EasyMDEContainer .CodeMirror {
-  border-color: var(--line);
-  border-radius: 4px;
-  min-height: 18rem;
+.image-slot-media {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+  max-width: 22rem;
 }
 
-.markdown-file-load {
-  margin: 0.5rem 0 0.75rem;
+.image-slot-alt {
+  width: 100%;
 }
 
-.markdown-file-load input[type="file"] {
+.image-slot-alt label {
   display: block;
-  margin-top: 0.25rem;
-  max-width: 100%;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.image-slot-alt input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  background: #fff;
+}
+
+.image-slot-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.85rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.image-slot-item {
+  margin: 0;
+}
+
+/* Writing focus mode: full-viewport editor, scroll inside Lexxy only. */
+html:has(body.admin--focus),
+body.admin--focus {
+  height: 100%;
+  overflow: hidden;
+}
+
+body.admin--focus .admin-bar,
+body.admin--focus [data-focus-chrome],
+body.admin--focus [data-focus-mode-target="chrome"] {
+  display: none !important;
+}
+
+body.admin--focus .admin-header {
+  display: none;
+}
+
+body.admin--focus .admin-main {
+  max-width: none;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+}
+
+body.admin--focus .post-form {
+  position: relative;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* Exit focus — quiet top-right overlay; clear of Lexxy undo/redo when toolbar shows. */
+body.admin--focus .post-form-toolbar {
+  position: fixed;
+  top: 0.55rem;
+  right: 0.65rem;
+  left: auto;
+  z-index: 40;
+  margin: 0;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+body.admin--focus.admin--focus-toolbar-sticky .post-form-toolbar {
+  /* Sit in the right gutter reserved on the Lexxy toolbar (see padding-right). */
+  top: 0.35rem;
+}
+
+body.admin--focus .post-form-toolbar > * {
+  pointer-events: auto;
+}
+
+body.admin--focus .post-form-toolbar .button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.35rem 0.5rem;
+  box-shadow: none;
+}
+
+body.admin--focus .post-form-toolbar .button:hover,
+body.admin--focus .post-form-toolbar .button:focus-visible {
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+body.admin--focus .form-actions {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 30;
+  margin: 0;
+}
+
+body.admin--focus .form-actions .button-primary {
+  opacity: 0.85;
+}
+
+body.admin--focus .post-form-body {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+body.admin--focus .post-form-body > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body.admin--focus .post-form .post-body-editor,
+body.admin--focus .post-form-body lexxy-editor {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Vertical rhythm; horizontal measure comes from the 700px column. */
+  --lexxy-editor-padding: 2.75rem 1.5rem 4.5rem;
+}
+
+/*
+ * Lexxy toolbar in focus: hidden until burger click (sticky pin). No hover peek.
+ * Slide away instead of height:0 — collapsing height breaks Lexxy’s toolbar.
+ * Normal (non-focus) mode never touches lexxy-toolbar.
+ */
+body.admin--focus:not(.admin--focus-toolbar-sticky) .post-form-body lexxy-toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  transform: translateY(-110%);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background-color: var(--lexxy-color-canvas, #fff);
+}
+
+body.admin--focus.admin--focus-toolbar-sticky .post-form-body lexxy-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  transform: none;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  /* Gutters: left clears burger+words; right clears Exit focus (undo/redo live here). */
+  padding-left: 7.75rem;
+  padding-right: 5.75rem;
+  box-sizing: border-box;
+  background-color: var(--lexxy-color-canvas, #fff);
+}
+
+/* Writing column: article measure stays ≤700px, centered on any screen. */
+body.admin--focus .post-form-body .lexxy-editor__content {
+  max-width: 700px;
+  width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+/* MarkText-style top-left cluster: burger + word count. */
+.focus-chrome {
+  display: none;
+}
+
+body.admin--focus .focus-chrome {
+  display: block;
+  position: fixed;
+  top: 0.4rem;
+  left: 0.5rem;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.focus-chrome-cluster {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: auto;
+  padding: 0.2rem 0.45rem 0.2rem 0.2rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.focus-chrome-burger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+}
+
+.focus-chrome-burger:hover,
+.focus-chrome-burger:focus-visible,
+.focus-chrome-burger[aria-pressed="true"] {
+  color: #374151;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.focus-chrome-burger-lines {
+  display: block;
+  width: 0.95rem;
+  height: 0.7rem;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 100% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 50% / 100% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat;
+}
+
+.focus-chrome-words {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #9ca3af;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.focus-chrome-cluster:hover .focus-chrome-words,
+body.admin--focus-toolbar-sticky .focus-chrome-words {
+  color: #6b7280;
 }
 
 /* Public stubs until Liquid themes */
@@ -415,14 +875,96 @@ kbd {
   font: inherit;
 }
 
-.settings-section {
+.settings-page {
   margin-bottom: 2rem;
-  padding-bottom: 1.25rem;
+}
+
+.settings-mode-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.settings-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  padding: 0.4rem 0.85rem;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.settings-mode-btn.is-active {
+  background: #fff7ed;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.settings-section {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--line);
 }
 
 .settings-section h2 {
-  margin-top: 0;
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.settings-subsection-title {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.settings-section-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.settings-section-toggle::after {
+  content: "▸";
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.settings-page[data-mode="advanced"] .settings-section-toggle::after,
+.settings-section[data-open="true"] .settings-section-toggle::after {
+  transform: rotate(90deg);
+}
+
+.settings-section-body {
+  display: none;
+  padding-top: 0.75rem;
+}
+
+.settings-page[data-mode="advanced"] .settings-section-body,
+.settings-section[data-open="true"] .settings-section-body {
+  display: block;
+}
+
+.settings-page[data-mode="simple"] .settings-advanced-only {
+  display: none;
+}
+
+.settings-page[data-mode="advanced"] .settings-section-toggle {
+  cursor: default;
 }
 
 .image-preview-frame {

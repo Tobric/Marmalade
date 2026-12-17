@@ -27,7 +27,7 @@ class SiteSettingTitleTest < ActiveSupport::TestCase
     post = Post.create!(
       title: "Hello World",
       slug: "hello-world",
-      body_markdown: "Hi",
+      body: "Hi",
       status: "draft",
       seo_title: ""
     )

@@ -35,10 +35,21 @@ module Images
 
       type = content_type_of(blob_source)
       WIDTHS.each do |width|
-        blob_source.variant(variant_options(width, content_type: type)).processed
+        variant = blob_source.variant(variant_options(width, content_type: type))
+        # `.processed` no-ops when the derivative already exists; still avoid
+        # calling transform when every width is already present.
+        next if variant_processed?(variant)
+
+        variant.processed
       end
     rescue LoadError, StandardError => e
       Rails.logger.warn("[images] variant processing unavailable: #{e.class}: #{e.message}")
+    end
+
+    def variant_processed?(variant)
+      variant.send(:processed?)
+    rescue StandardError
+      false
     end
 
     def variantable?(blob_source)

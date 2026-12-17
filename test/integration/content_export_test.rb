@@ -7,7 +7,7 @@ class ContentExportIntegrationTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "Ship It",
       slug: "ship-it",
-      body_markdown: "Ready.",
+      body: "<p>Ready.</p>",
       status: "draft"
     )
   end
@@ -25,7 +25,7 @@ class ContentExportIntegrationTest < ActionDispatch::IntegrationTest
       end
     end
 
-    assert_includes names, "posts/ship-it.md"
+    assert_includes names, "posts/ship-it.html"
     assert_includes names, "manifest.json"
   end
 

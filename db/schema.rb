@@ -10,7 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_183500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120001) do
+  create_table "action_text_rich_texts", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "body"
+    t.string "record_type", null: false
+    t.bigint "record_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["record_type", "record_id", "name"], name: "index_action_text_rich_texts_uniqueness", unique: true
+  end
+
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -68,7 +78,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_183500) do
   create_table "posts", force: :cascade do |t|
     t.string "title", null: false
     t.string "slug", null: false
-    t.text "body_markdown", default: "", null: false
     t.text "body_html", default: "", null: false
     t.string "status", default: "draft", null: false
     t.datetime "published_at"
@@ -80,9 +89,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_183500) do
     t.datetime "updated_at", null: false
     t.string "featured_image_alt", default: "", null: false
     t.string "social_image_alt", default: "", null: false
-    t.text "images_alts", default: "{}", null: false
+    t.datetime "sort_at", null: false
+    t.text "excerpt_html", default: "", null: false
+    t.boolean "excerpt_has_more", default: false, null: false
+    t.integer "excerpt_word_limit"
     t.index ["published_at"], name: "index_posts_on_published_at"
     t.index ["slug"], name: "index_posts_on_slug", unique: true
+    t.index ["status", "sort_at", "id"], name: "index_posts_on_status_and_sort_at_and_id", order: { sort_at: :desc, id: :desc }
     t.index ["status"], name: "index_posts_on_status"
   end
 
@@ -124,6 +137,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_183500) do
     t.string "title", default: "", null: false
     t.text "meta_description", default: "", null: false
     t.string "site_url", default: "", null: false
+    t.string "schema_entity_type", default: "Person", null: false
+    t.string "author_name", default: "", null: false
+    t.string "author_url", default: "", null: false
+    t.text "author_same_as", default: "", null: false
   end
 
   create_table "slug_histories", force: :cascade do |t|

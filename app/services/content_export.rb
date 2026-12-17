@@ -1,12 +1,12 @@
 require "zip"
 
-# Builds a zip of all posts as plain markdown plus uploaded files.
-# Format is intentionally simple for later re-import:
-#   posts/<slug>.md          — "# Title\n\n<body>" (MarkdownUploader-compatible)
-#   uploads/<slug>/...       — featured_image, social_image, and images binaries
+# Builds a zip of all posts as HTML (Action Text body) plus uploaded files.
+# Format:
+#   posts/<slug>.html        — post body HTML
+#   uploads/<slug>/...       — featured_image and social_image binaries
 #   manifest.json            — status, SEO, tags, and file paths
 class ContentExport
-  VERSION = 1
+  VERSION = 2
 
   def self.call
     new.call
@@ -17,7 +17,7 @@ class ContentExport
       manifest_posts = []
 
       Post.newest_first.find_each do |post|
-        write_markdown(zip, post)
+        write_html(zip, post)
         files = write_uploads(zip, post)
         manifest_posts << manifest_entry(post, files)
       end
@@ -25,6 +25,7 @@ class ContentExport
       zip.put_next_entry("manifest.json")
       zip.write JSON.pretty_generate(
         version: VERSION,
+        format: "action_text_html",
         exported_at: Time.current.iso8601,
         posts: manifest_posts
       )
@@ -40,9 +41,11 @@ class ContentExport
 
   private
 
-  def write_markdown(zip, post)
-    zip.put_next_entry("posts/#{post.slug}.md")
-    zip.write "# #{post.title}\n\n#{post.body_markdown.to_s.rstrip}\n"
+  def write_html(zip, post)
+    zip.put_next_entry("posts/#{post.slug}.html")
+    html = post.body_html.presence || post.body.to_s
+    zip.write html.to_s
+    zip.write "\n" unless html.to_s.end_with?("\n")
   end
 
   def write_uploads(zip, post)
@@ -58,12 +61,6 @@ class ContentExport
       path = "uploads/#{post.slug}/social_image#{extension_for(post.social_image)}"
       write_blob(zip, path, post.social_image)
       files["social_image"] = path
-    end
-
-    post.images.each_with_index do |image, index|
-      path = "uploads/#{post.slug}/images/#{index + 1}-#{safe_filename(image)}"
-      write_blob(zip, path, image)
-      files["images"] << path
     end
 
     files
@@ -85,13 +82,13 @@ class ContentExport
       "canonical_url" => post.canonical_url,
       "exclude_from_sitemap" => post.exclude_from_sitemap,
       "tags" => post.tags.order(:name).pluck(:name),
-      "markdown" => "posts/#{post.slug}.md",
+      "body_html" => "posts/#{post.slug}.html",
       "featured_image" => files["featured_image"],
       "featured_image_alt" => post.featured_image_alt.to_s,
       "social_image" => files["social_image"],
       "social_image_alt" => post.social_image_alt.to_s,
       "images" => files["images"],
-      "images_alts" => post.images.map { |image| post.alt_for_image(image) }
+      "images_alts" => []
     }
   end
 

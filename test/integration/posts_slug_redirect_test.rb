@@ -5,7 +5,7 @@ class PostsSlugRedirectTest < ActionDispatch::IntegrationTest
     post = Post.create!(
       title: "Migrating",
       slug: "old-slug",
-      body_markdown: "Content",
+      body: "Content",
       status: "published",
       published_at: Time.current
     )
@@ -26,7 +26,7 @@ class PostsSlugRedirectTest < ActionDispatch::IntegrationTest
   end
 
   test "draft posts are not publicly visible at their slug" do
-    Post.create!(title: "Secret", slug: "secret", body_markdown: "nope", status: "draft")
+    Post.create!(title: "Secret", slug: "secret", body: "nope", status: "draft")
 
     get "/secret"
     assert_response :not_found

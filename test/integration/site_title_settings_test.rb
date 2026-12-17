@@ -30,6 +30,7 @@ class SiteTitleSettingsTest < ActionDispatch::IntegrationTest
 
   test "admin can save site_url" do
     patch admin_settings_path, params: {
+      section: "seo",
       site_setting: {
         name: "Brand Site",
         site_url: "https://example.com",
@@ -37,12 +38,13 @@ class SiteTitleSettingsTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     assert_equal "https://example.com", @settings.reload.site_url
   end
 
   test "admin can save homepage title and meta description" do
     patch admin_settings_path, params: {
+      section: "seo",
       site_setting: {
         name: "Brand Site",
         title: "Document Title",
@@ -51,7 +53,7 @@ class SiteTitleSettingsTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     @settings.reload
     assert_equal "Document Title", @settings.title
     assert_equal "Home meta blurb", @settings.meta_description
@@ -86,7 +88,7 @@ class SiteTitleSettingsTest < ActionDispatch::IntegrationTest
     post = Post.create!(
       title: "A Post",
       slug: "a-post",
-      body_markdown: "Body",
+      body: "Body",
       status: "published",
       published_at: Time.current,
       seo_title: ""
@@ -107,7 +109,7 @@ class SiteTitleSettingsTest < ActionDispatch::IntegrationTest
     post = Post.create!(
       title: "Plain",
       slug: "plain",
-      body_markdown: "Body",
+      body: "Body",
       status: "published",
       published_at: Time.current
     )

@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" itemscope itemtype="https://schema.org/{{ page.schema_type }}">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ page.title }}</title>
 {% if page.meta_description != blank %}
 <meta name="description" content="{{ page.meta_description | escape }}">
+{% endif %}
+{% if page.robots != blank %}
+<meta name="robots" content="{{ page.robots | escape }}">
 {% endif %}
 {% if page.canonical_url != blank %}
 <link rel="canonical" href="{{ page.canonical_url }}">
@@ -20,6 +23,17 @@
 {% endif %}
 {% if page.og_image != blank %}
 <meta property="og:image" content="{{ page.og_image }}">
+{% endif %}
+<meta name="twitter:card" content="{{ page.twitter_card | escape }}">
+<meta name="twitter:title" content="{{ page.twitter_title | escape }}">
+{% if page.twitter_description != blank %}
+<meta name="twitter:description" content="{{ page.twitter_description | escape }}">
+{% endif %}
+{% if page.twitter_image != blank %}
+<meta name="twitter:image" content="{{ page.twitter_image }}">
+{% endif %}
+{% if page.json_ld != blank %}
+<script type="application/ld+json">{{ page.json_ld }}</script>
 {% endif %}
 <link rel="alternate" type="application/atom+xml" title="{{ site.name | escape }}" href="{{ site.feed_url }}">
 <link rel="stylesheet" href="{{ site.assets.css }}">

@@ -9,6 +9,7 @@ class ApplicationController < ActionController::Base
   # When Site URL / MARMALADE_SITE_URL is set, absolute *_url helpers use that host
   # (canonical, og:url, sitemap, robots, feed, share). Blank keeps the request host.
   def default_url_options
-    SiteSetting.public_url_options
+    @default_url_options ||= SiteSetting.public_url_options
   end
 end
+

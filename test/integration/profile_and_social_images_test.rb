@@ -15,12 +15,13 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
     jpeg = tiny_jpeg_upload
 
     patch admin_settings_url, params: {
+      section: "branding",
       site_setting: {
         name: "Marmalade",
         profile_image: jpeg
       }
     }
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
 
     @settings.reload
     assert @settings.profile_image.attached?
@@ -47,7 +48,7 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
       filename: "profile.jpg",
       content_type: "image/jpeg"
     )
-    @settings.update!(site_url: "https://tobyrichardson.net")
+    @settings.update!(site_url: "https://example.com")
 
     get root_path
     assert_response :success
@@ -58,11 +59,11 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
       assert_match %r{\A/rails/active_storage/}, src,
         "in-page profile img must be a relative Active Storage path, got #{src}"
       assert_no_match %r{\Ahttps?://}, src
-      assert_not_includes src, "tobyrichardson.net"
+      assert_not_includes src, "example.com"
     end
 
     og_image = response.body[/<meta property="og:image" content="([^"]+)">/, 1]
-    assert_match %r{\Ahttps://tobyrichardson\.net/rails/active_storage/}, og_image
+    assert_match %r{\Ahttps://example\.com/rails/active_storage/}, og_image
   end
 
   test "admin settings form labels profile picture without URL field" do
@@ -79,13 +80,14 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
     jpeg = tiny_jpeg_upload
 
     patch admin_settings_url, params: {
+      section: "branding",
       site_setting: {
         name: "Marmalade",
         profile_image: jpeg,
         profile_image_alt: "Ada at the desk"
       }
     }
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
 
     @settings.reload
     assert_equal "Ada at the desk", @settings.profile_image_alt
@@ -127,7 +129,7 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
       post: {
         title: "Share Image Post",
         slug: "share-image-post",
-        body_markdown: "Hello",
+        body: "Hello",
         status: "published",
         published_at: Time.current.iso8601,
         featured_image: featured,
@@ -154,7 +156,7 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
       post: {
         title: "Featured Only",
         slug: "featured-only",
-        body_markdown: "Hello",
+        body: "Hello",
         status: "published",
         published_at: Time.current.iso8601,
         featured_image: featured
@@ -175,7 +177,7 @@ class ProfileAndSocialImagesTest < ActionDispatch::IntegrationTest
     post = Post.create!(
       title: "Prefer Social",
       slug: "prefer-social",
-      body_markdown: "x",
+      body: "x",
       status: "published",
       published_at: Time.current
     )

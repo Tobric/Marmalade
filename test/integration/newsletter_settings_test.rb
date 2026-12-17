@@ -26,6 +26,7 @@ class NewsletterSettingsTest < ActionDispatch::IntegrationTest
 
   test "admin can save newsletter settings" do
     patch admin_settings_path, params: {
+      section: "newsletter",
       site_setting: {
         name: @settings.name,
         active_theme_key: @settings.active_theme_key,
@@ -41,7 +42,7 @@ class NewsletterSettingsTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     @settings.reload
     assert_equal "https://api.emailoctopus.com/lists/{{list_id}}/contacts", @settings.newsletter_api_url
     assert_equal "eo-key", @settings.newsletter_api_key
@@ -57,6 +58,7 @@ class NewsletterSettingsTest < ActionDispatch::IntegrationTest
     )
 
     patch admin_settings_path, params: {
+      section: "newsletter",
       site_setting: {
         name: @settings.name,
         active_theme_key: @settings.active_theme_key,
@@ -65,7 +67,7 @@ class NewsletterSettingsTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     assert_equal "keep-me", @settings.reload.newsletter_api_key
   end
 

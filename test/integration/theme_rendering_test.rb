@@ -15,7 +15,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "First Light",
       slug: "first-light",
-      body_markdown: "A short post about mornings and coffee.",
+      body: "A short post about mornings and coffee.",
       status: "published",
       published_at: Time.current
     )
@@ -27,6 +27,26 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "id=\"header\""
     assert_includes response.body, "/theme-assets/theme.css"
   end
+
+  test "conditional get returns 304 without re-rendering liquid body" do
+    Post.create!(
+      title: "Cacheable",
+      slug: "cacheable",
+      body: "<p>Body for etag coverage.</p>",
+      status: "published",
+      published_at: Time.current
+    )
+
+    get root_path
+    assert_response :success
+    etag = response.headers["ETag"]
+    assert etag.present?
+
+    get root_path, headers: { "If-None-Match" => etag }
+    assert_response :not_modified
+    assert_equal "", response.body
+  end
+
 
   test "theme javascript and css assets are served" do
     get "/theme-assets/theme.css"
@@ -45,7 +65,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "Deep Dive",
       slug: "deep-dive",
-      body_markdown: "## Heading\n\nBody copy here.",
+      body: "## Heading\n\nBody copy here.",
       status: "published",
       published_at: Time.current
     )
@@ -64,7 +84,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     post = Post.create!(
       title: "Editable Note",
       slug: "editable-note",
-      body_markdown: "Body for edit link coverage.",
+      body: "Body for edit link coverage.",
       status: "published",
       published_at: Time.current
     )
@@ -94,7 +114,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "Unique Quince Recipe",
       slug: "quince",
-      body_markdown: "Cook the fruit slowly.",
+      body: "Cook the fruit slowly.",
       status: "published",
       published_at: Time.current
     )
@@ -108,7 +128,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     post = Post.create!(
       title: "Tagged Note",
       slug: "tagged-note",
-      body_markdown: "Hello",
+      body: "Hello",
       status: "published",
       published_at: Time.current
     )
@@ -126,7 +146,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
       Post.create!(
         title: "Post #{i}",
         slug: "post-#{i}",
-        body_markdown: "Body #{i}",
+        body: "Body #{i}",
         status: "published",
         published_at: i.hours.ago
       )
@@ -163,7 +183,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "Fallback",
       slug: "fallback-post",
-      body_markdown: "Still here",
+      body: "Still here",
       status: "published",
       published_at: Time.current
     )

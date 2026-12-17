@@ -5,14 +5,14 @@ class RandomPostTest < ActionDispatch::IntegrationTest
     visible = Post.create!(
       title: "Visible",
       slug: "visible-post",
-      body_markdown: "hello",
+      body: "hello",
       status: "published",
       published_at: Time.current
     )
     Post.create!(
       title: "Hidden",
       slug: "hidden-draft",
-      body_markdown: "nope",
+      body: "nope",
       status: "draft"
     )
 
@@ -26,7 +26,7 @@ class RandomPostTest < ActionDispatch::IntegrationTest
   end
 
   test "redirects home when no publicly visible posts exist" do
-    Post.create!(title: "Draft Only", slug: "draft-only", body_markdown: "x", status: "draft")
+    Post.create!(title: "Draft Only", slug: "draft-only", body: "x", status: "draft")
 
     get random_path
     assert_response :found

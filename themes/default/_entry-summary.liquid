@@ -1,8 +1,9 @@
+{% assign summary = post.summary %}
 <div class="entry-summary">
-  {% if post.summary.html != blank %}
-  <div itemprop="description">
-    {{ post.summary.html }}
-    {% if post.summary.has_more %}
+  {% if summary.html != blank %}
+  <div>
+    {{ summary.html }}
+    {% if summary.has_more %}
     <p class="read-more">
       <a href="{{ post.url }}" class="more-link">
         Read More

@@ -18,7 +18,7 @@ class Themes::RendererTest < ActiveSupport::TestCase
     post = Post.create!(
       title: "Lab Post",
       slug: "lab-post",
-      body_markdown: "Sentence one. Sentence two is longer.",
+      body: "Sentence one. Sentence two is longer.",
       status: "published",
       published_at: Time.current
     )

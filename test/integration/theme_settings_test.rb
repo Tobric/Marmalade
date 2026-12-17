@@ -11,28 +11,27 @@ class ThemeSettingsTest < ActionDispatch::IntegrationTest
     @theme.update!(settings_data: "{}")
   end
 
-  test "admin settings shows theme settings instead of display or sidebar html" do
+  test "admin settings shows theme settings with Lexxy rich text" do
     get admin_settings_path
     assert_response :success
     assert_select "section#theme-settings h2", text: "Theme Settings"
     assert_select "section#display", count: 0
     assert_select "textarea[name='site_setting[sidebar_html]']", count: 0
-    assert_select "textarea[name='theme_settings[sidebar]']"
-    assert_select "[data-controller=markdown-editor] textarea[name='theme_settings[sidebar]']"
+    assert_select "lexxy-editor[name='theme_settings[sidebar]'], [name='theme_settings[sidebar]']"
+    assert_select "[data-controller=markdown-editor]", count: 0
     assert_select "input[name='theme_settings[excerpt_word_limit]']"
     assert_select "input[name='theme_settings[about_cue_enabled]']"
     assert_select "input[name='theme_settings[about_cue_text]']"
+    assert_select "[data-controller=settings-mode]"
+    assert_select "input[name=section][value=branding]"
   end
 
   test "admin can save theme settings per theme" do
     patch admin_settings_path, params: {
-      site_setting: {
-        name: @settings.name,
-        active_theme_key: @settings.active_theme_key
-      },
+      section: "theme_settings",
       theme_settings_theme_key: @theme.key,
       theme_settings: {
-        sidebar: "Hello **world**",
+        sidebar: "<p>Hello <strong>world</strong></p>",
         excerpt_word_limit: "42",
         about_cue_enabled: "1",
         about_cue_text: "Read more",
@@ -42,9 +41,9 @@ class ThemeSettingsTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to admin_settings_path
+    assert_redirected_to admin_settings_path(anchor: "theme-settings")
     @theme.reload
-    assert_equal "Hello **world**", @theme.setting("sidebar")
+    assert_includes @theme.setting("sidebar"), "<strong>world</strong>"
     assert_equal 42, @theme.setting("excerpt_word_limit")
     assert_equal true, @theme.setting("about_cue_enabled")
     assert_equal "Read more", @theme.setting("about_cue_text")
@@ -57,7 +56,7 @@ class ThemeSettingsTest < ActionDispatch::IntegrationTest
     @theme.update_settings!(
       "about_cue_enabled" => true,
       "about_cue_text" => "About me",
-      "sidebar" => "Hello **world**"
+      "sidebar" => "<p>Hello <strong>world</strong></p>"
     )
 
     get root_path
@@ -85,7 +84,7 @@ class ThemeSettingsTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "Wordy",
       slug: "wordy",
-      body_markdown: "one two three four five six seven eight nine ten",
+      body: "<p>one two three four five six seven eight nine ten</p>",
       status: "published",
       published_at: Time.current
     )
@@ -122,22 +121,12 @@ class ThemeSettingsTest < ActionDispatch::IntegrationTest
     @theme.update_settings!("excerpt_word_limit" => 33)
 
     patch admin_settings_path, params: {
+      section: "theme",
       site_setting: {
-        name: @settings.name,
         active_theme_key: other.key
-      },
-      theme_settings_theme_key: @theme.key,
-      theme_settings: {
-        sidebar: "",
-        excerpt_word_limit: "33",
-        about_cue_enabled: "0",
-        about_cue_text: "About",
-        share_facebook: "1",
-        share_x: "1",
-        share_linkedin: "1"
       }
     }
-    assert_redirected_to admin_settings_path
+    assert_redirected_to admin_settings_path(anchor: "theme")
 
     get admin_settings_path
     assert_response :success

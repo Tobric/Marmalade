@@ -31,6 +31,8 @@
             <% if post.publicly_visible? %>
               · <%= link_to "View", post_path(post.slug), target: "_blank", rel: "noopener" %>
             <% end %>
+            · <%= button_to "Delete", admin_post_path(post), method: :delete, class: "link-button",
+                  form: { class: "inline-form", data: { turbo_confirm: "Delete this post?" } } %>
           </td>
         </tr>
       <% end %>

@@ -18,11 +18,10 @@ class ThemeAssetsController < ApplicationController
   }.freeze
 
   def show
-    Theme.ensure_bundled!
-    theme = Theme.active
     relative = params[:path].to_s
     raise ActiveRecord::RecordNotFound if relative.blank? || relative.include?("..")
 
+    theme = Theme.active
     path = theme.asset_path(relative)
     raise ActiveRecord::RecordNotFound unless path&.file?
 
@@ -30,7 +29,13 @@ class ThemeAssetsController < ApplicationController
     root = theme.absolute_root.join("assets").realpath
     raise ActiveRecord::RecordNotFound unless real.to_s.start_with?(root.to_s)
 
-    expires_in 1.hour, public: true
+    mtime = real.mtime
+    etag = %(W/"theme-#{theme.key}-#{mtime.to_i}-#{real.size}")
+    if fresh_when(etag: etag, last_modified: mtime, public: true)
+      return
+    end
+
+    expires_in 1.week, public: true
     send_file real, type: CONTENT_TYPES[real.extname.downcase] || "application/octet-stream", disposition: "inline"
   rescue ActiveRecord::RecordNotFound
     head :not_found

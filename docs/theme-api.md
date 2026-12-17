@@ -8,7 +8,7 @@ Theme-owned partials (default set): `header`, `sidebar`, `footer`, `entry`, `ent
 
 - `site` — name (brand), title (homepage document title, falls back to name), description (tagline), url, copyright_year, profile_image (ImageDrop), profile_image_url (string convenience), profile_image_alt, menu, header_scripts, comments_enabled, sitemap_enabled, feed_url, sitemap_url, assets (includes `turbo` when comments need Hotwire)
 - `theme` — `key`, `name`, `settings` (values from the active theme’s `theme.json` schema; see Theme settings)
-- `post` / `posts` — title, url, absolute_url, `edit_url` (admin edit path when a signed-in session is present; otherwise blank — themes decide placement; default theme shows under the date on singular posts), content, summary.html / summary.has_more (word limit from `theme.settings.excerpt_word_limit` when declared), dates, featured_image (ImageDrop), social_image (ImageDrop), images (ImageDrop[]), seo (includes `og_image` URL: social share image, else featured), previous/next, tags, comments_count, comments_enabled
+- `post` / `posts` — title, url, absolute_url, `edit_url` (admin edit path when a signed-in session is present; otherwise blank — themes decide placement; default theme shows under the date on singular posts), content, summary.html / summary.has_more (persisted from `body_html` using `theme.settings.excerpt_word_limit`; prefer `{% assign summary = post.summary %}` once per card), dates, featured_image (ImageDrop), social_image (ImageDrop), seo (includes `og_image` URL: social share image, else featured), previous/next, tags, comments_count (avoid in list loops — issues a COUNT per post), comments_enabled
 - `pagination` — previous/next, has_more, page, per_page, offset
 - `tag` / `tags` — name, slug, url, description
 - `comments` — `enabled`, `frame_url` (lazy Turbo Frame src), `count`, enumerable approved comments (`author_name`, `body`, dates)
@@ -39,14 +39,14 @@ Optional `settings` array in `theme.json`. Each entry:
 | Field | Required | Notes |
 | --- | --- | --- |
 | `id` | yes | Liquid key: `theme.settings.<id>` (lowercase letters, digits, underscore) |
-| `type` | yes | `boolean`, `string`, `integer`, `select`, or `markdown` |
+| `type` | yes | `boolean`, `string`, `integer`, `select`, or `rich_text` (`markdown` is accepted as a legacy alias of `rich_text`) |
 | `label` | yes | Admin Site settings → Theme Settings field label |
 | `default` | no | Used until the admin saves a value (sensible defaults for the default theme match prior Display behaviour) |
 | `options` | for `select` | Array of `{ "value", "label" }` |
 
 Values are stored **per theme** (not globally). Admin Site settings renders fields for the *active* theme only; switching themes shows that theme’s schema. Pass `theme` into `{% render %}` partials that need settings.
 
-`markdown` settings are edited with EasyMDE in admin, stored as markdown, and exposed to Liquid as sanitized HTML (same pipeline as posts).
+`rich_text` settings are edited with Lexxy in admin, stored as HTML, and exposed to Liquid as sanitized HTML (same sanitizer allow-list as posts). Sanitize runs once per setting per render — assign into a Liquid variable if you read the same rich_text field in multiple conditions (`{% assign sidebar_html = theme.settings.sidebar %}`).
 
 Examples (default theme):
 
@@ -55,6 +55,15 @@ Examples (default theme):
 - `theme.settings.about_cue_enabled` / `theme.settings.about_cue_text`
 - Nested convenience when those ids exist: `theme.settings.about_cue.enabled`, `theme.settings.about_cue.text`
 - Share toggles: `theme.settings.share_facebook` (etc.) or `theme.settings.share.facebook`
+
+### Theme-author footguns
+
+| Avoid | Why |
+| --- | --- |
+| Reading `theme.settings.<rich_text>` in many branches without `{% assign %}` | Extra sanitize work (memoized per drop, but assign is clearer) |
+| `post.comments_count` inside a list card loop | One `COUNT(*)` per post |
+| Relying on runtime `post.summary` before save/backfill | Summaries are persisted on post save; changing `excerpt_word_limit` refreshes them |
+| Putting untrusted HTML in `site.header_scripts` | Injected raw into layout (admin trust escape hatch; CSP is off by default) |
 
 Edit in admin: **Site settings → Theme Settings** (below Theme / active theme picker).
 

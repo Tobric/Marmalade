@@ -42,9 +42,10 @@ class ImageDrop < Liquid::Drop
   end
 
   def srcset
-    return "" unless present?
+    return @srcset if defined?(@srcset)
+    return @srcset = "" unless present?
 
-    Images::Variants::WIDTHS.filter_map { |w|
+    @srcset = Images::Variants::WIDTHS.filter_map { |w|
       variant = Images::Variants.variant_for(@attachment, width: w)
       next unless variant
 
@@ -52,7 +53,7 @@ class ImageDrop < Liquid::Drop
     }.join(", ")
   rescue StandardError => e
     Rails.logger.warn("[images] srcset failed: #{e.class}: #{e.message}")
-    ""
+    @srcset = ""
   end
 
   def sizes
@@ -61,7 +62,8 @@ class ImageDrop < Liquid::Drop
 
   # Safe HTML for themes that want a ready-made responsive <img>.
   def tag
-    return "" unless present?
+    return @tag if defined?(@tag)
+    return @tag = "" unless present?
 
     attrs = {
       "src" => path,
@@ -76,7 +78,7 @@ class ImageDrop < Liquid::Drop
     end
 
     attr_html = attrs.map { |k, v| "#{k}=\"#{ERB::Util.html_escape(v)}\"" }.join(" ")
-    "<img #{attr_html}>"
+    @tag = "<img #{attr_html}>"
   end
 
   def to_s

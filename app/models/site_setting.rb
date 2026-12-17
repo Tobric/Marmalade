@@ -8,29 +8,63 @@ class SiteSetting < ApplicationRecord
   DEFAULT_NEWSLETTER_SUCCESS = "Thanks. You are subscribed."
   DEFAULT_NEWSLETTER_ERROR = "Sorry, the signup could not be completed. Please try again."
   SITE_URL_ENV = "MARMALADE_SITE_URL"
+  SCHEMA_ENTITY_TYPES = %w[Person Organization].freeze
+
+  SECTIONS = {
+    branding: %i[name description profile_image profile_image_alt],
+    menu: %i[menu_json],
+    theme: %i[active_theme_key],
+    comments: %i[comments_enabled comments_approval_required],
+    seo: %i[
+      site_url title meta_description sitemap_enabled
+      schema_entity_type author_name author_url author_same_as
+    ],
+    newsletter: %i[
+      newsletter_api_url newsletter_api_key newsletter_list_id newsletter_http_method
+      newsletter_auth_header newsletter_auth_value_template newsletter_json_body
+      newsletter_success_message newsletter_error_message
+    ],
+    smtp: %i[smtp_host smtp_port smtp_username smtp_password smtp_from_address],
+    advanced: %i[header_scripts]
+  }.freeze
 
   encrypts :smtp_username, :smtp_password
   encrypts :newsletter_api_key
 
   has_one_attached :profile_image
   before_validation :normalize_site_url
+  before_validation :normalize_author_url
+  before_validation :normalize_schema_entity_type
   before_validation :normalize_newsletter_emailoctopus_settings
-  after_commit :process_profile_image_variants, on: %i[create update]
+  after_save :queue_profile_image_variant
+  after_commit :enqueue_queued_profile_image_variant, on: %i[create update]
   after_commit :apply_public_url_options!, on: %i[create update]
+  after_commit :clear_current_site_setting_memo, on: %i[create update destroy]
 
-  validates :name, presence: true
-  validates :active_theme_key, presence: true
-  validates :smtp_port, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 65_535 }
-  validates :smtp_from_address, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
-  validates :newsletter_http_method, inclusion: { in: NEWSLETTER_HTTP_METHODS }, allow_blank: true
-  validate :smtp_fields_consistent
-  validate :newsletter_fields_consistent
-  validate :site_url_must_be_absolute_http_url
-  validate :profile_image_must_be_jpeg_or_png
+  attr_accessor :validation_section
 
+  validates :name, presence: true, if: -> { section_includes?(:branding) }
+  validates :active_theme_key, presence: true, if: -> { section_includes?(:theme) }
+  validates :smtp_port, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 65_535 },
+            if: -> { section_includes?(:smtp) }
+  validates :smtp_from_address, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true,
+            if: -> { section_includes?(:smtp) }
+  validates :newsletter_http_method, inclusion: { in: NEWSLETTER_HTTP_METHODS }, allow_blank: true,
+            if: -> { section_includes?(:newsletter) }
+  validates :schema_entity_type, inclusion: { in: SCHEMA_ENTITY_TYPES },
+            if: -> { section_includes?(:seo) }
+  validate :smtp_fields_consistent, if: :should_validate_smtp_consistency?
+  validate :newsletter_fields_consistent, if: :should_validate_newsletter_consistency?
+  validate :site_url_must_be_absolute_http_url, if: -> { section_includes?(:seo) }
+  validate :author_url_must_be_absolute_http_url, if: -> { section_includes?(:seo) }
+  validate :profile_image_must_be_jpeg_or_png, if: -> { section_includes?(:branding) }
 
   def self.current
-    first || create!(name: "Marmalade")
+    Current.site_setting ||= with_attached_profile_image.first || create!(name: "Marmalade")
+  end
+
+  def self.reset_current!
+    Current.site_setting = nil
   end
 
   # Absolute public host for canonical / OG / sitemap / feed / share / mailer links.
@@ -40,7 +74,7 @@ class SiteSetting < ApplicationRecord
   end
 
   def self.public_url_options
-    parse_url_options(configured_site_url)
+    current.public_url_options
   end
 
   def self.parse_url_options(url)
@@ -96,6 +130,32 @@ class SiteSetting < ApplicationRecord
     raw
   end
 
+  # When validation_section is blank (bootstrap / console), run checks for that
+  # attribute group. When a section is set, only that section’s validations run.
+  def section_includes?(name)
+    validation_section.blank? || validation_section.to_s == name.to_s
+  end
+
+  def section?(name)
+    section_includes?(name)
+  end
+
+  def should_validate_newsletter_consistency?
+    return true if validation_section.to_s == "newsletter"
+    return false if validation_section.present?
+
+    will_save_change_to_newsletter_api_url? ||
+      will_save_change_to_newsletter_api_key? ||
+      will_save_change_to_newsletter_list_id?
+  end
+
+  def should_validate_smtp_consistency?
+    return true if validation_section.to_s == "smtp"
+    return false if validation_section.present?
+
+    will_save_change_to_smtp_host? || will_save_change_to_smtp_from_address?
+  end
+
   def profile_image_url(view_context = nil)
     return nil unless profile_image.attached?
     return nil unless view_context
@@ -117,6 +177,30 @@ class SiteSetting < ApplicationRecord
     meta_description.to_s.presence || description.to_s
   end
 
+  def schema_entity_person?
+    schema_entity_type.to_s == "Person"
+  end
+
+  # Homepage schema.org type: ProfilePage for Person blogs, WebSite for Organization.
+  def homepage_schema_type
+    schema_entity_person? ? "ProfilePage" : "WebSite"
+  end
+
+  # JSON-LD author / mainEntity name. Blank falls back to the site name.
+  def effective_author_name
+    author_name.to_s.strip.presence || name
+  end
+
+  # JSON-LD author / entity URL. Blank falls back to the public site root.
+  def effective_author_url(view_context = nil)
+    author_url.to_s.strip.presence || view_context&.root_url
+  end
+
+  # one URL per line (or comma-separated) for schema.org sameAs.
+  def author_same_as_urls
+    author_same_as.to_s.split(/[\n,]+/).map(&:strip).reject(&:blank?).uniq
+  end
+
   # Blank alt falls back to "<site name> profile".
   def effective_profile_image_alt
     profile_image_alt.to_s.presence || "#{name} profile"
@@ -130,7 +214,6 @@ class SiteSetting < ApplicationRecord
   def document_title_for_post(post)
     "#{post.effective_seo_title} — #{name}"
   end
-
 
   def menu
     JSON.parse(menu_json.presence || "[]")
@@ -181,6 +264,16 @@ class SiteSetting < ApplicationRecord
     self.site_url = site_url.chomp("/") if site_url.present?
   end
 
+  def normalize_author_url
+    self.author_url = author_url.to_s.strip
+    self.author_url = author_url.chomp("/") if author_url.present?
+  end
+
+  def normalize_schema_entity_type
+    value = schema_entity_type.to_s.strip
+    self.schema_entity_type = value.presence || "Person"
+  end
+
   def site_url_must_be_absolute_http_url
     return if site_url.blank?
 
@@ -190,6 +283,17 @@ class SiteSetting < ApplicationRecord
     end
   rescue URI::InvalidURIError
     errors.add(:site_url, "must be an absolute http(s) origin like https://example.com")
+  end
+
+  def author_url_must_be_absolute_http_url
+    return if author_url.blank?
+
+    uri = URI.parse(author_url)
+    unless uri.is_a?(URI::HTTP) && uri.host.present?
+      errors.add(:author_url, "must be an absolute http(s) URL")
+    end
+  rescue URI::InvalidURIError
+    errors.add(:author_url, "must be an absolute http(s) URL")
   end
 
   def apply_public_url_options!
@@ -217,6 +321,8 @@ class SiteSetting < ApplicationRecord
   end
 
   def normalize_newsletter_emailoctopus_settings
+    return unless section?(:newsletter) || validation_section.blank?
+
     original = newsletter_api_url.to_s.strip
     normalized = self.class.normalize_newsletter_api_url(original)
     return if normalized == original
@@ -226,9 +332,22 @@ class SiteSetting < ApplicationRecord
     self.newsletter_http_method = "PUT" if newsletter_http_method.to_s.upcase == "POST"
   end
 
+  def queue_profile_image_variant
+    @process_profile_image_variant =
+      attachment_changes["profile_image"].is_a?(ActiveStorage::Attached::Changes::CreateOne)
+  end
 
-  def process_profile_image_variants
-    Images::Variants.process!(profile_image) if profile_image.attached?
+  def enqueue_queued_profile_image_variant
+    return unless @process_profile_image_variant
+    return unless profile_image.attached?
+
+    VariantsProcessJob.perform_later(blob_id: profile_image.blob_id)
+  ensure
+    @process_profile_image_variant = false
+  end
+
+  def clear_current_site_setting_memo
+    self.class.reset_current!
   end
 
   def profile_image_must_be_jpeg_or_png

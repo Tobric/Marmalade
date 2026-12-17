@@ -3,15 +3,20 @@ class Post < ApplicationRecord
 
   IMAGE_CONTENT_TYPES = Images::Variants::ALLOWED_CONTENT_TYPES
 
+  has_rich_text :body
+
   has_many :slug_histories, dependent: :destroy
   has_many :post_tags, dependent: :destroy
   has_many :tags, through: :post_tags
   has_many :comments, dependent: :destroy
   has_one_attached :featured_image
   has_one_attached :social_image
-  has_many_attached :images
 
-  after_commit :process_image_variants, on: %i[create update]
+  # Only process variants for blobs newly attached on this save — not every update.
+  # Queue in after_save (blobs have ids); enqueue after_commit so work is outside the TX.
+  after_save :queue_changed_image_variants
+  after_commit :enqueue_queued_image_variants, on: %i[create update]
+  after_create :sync_sort_at_after_create
 
   enum :status, {
     draft: "draft",
@@ -22,10 +27,12 @@ class Post < ApplicationRecord
   before_validation :assign_generated_slug, on: :create, if: -> { slug.blank? }
   before_validation :normalize_slug_value, if: -> { slug.present? && will_save_change_to_slug? }
   before_validation :apply_status_timestamps
-  before_save :render_body_html
+  before_validation :assign_sort_at
+  before_save :sync_body_html_from_rich_text, if: :should_sync_body_html?
+  before_save :sync_excerpt_from_body_html, if: :should_sync_excerpt?
   before_update :record_slug_history, if: :will_save_change_to_slug?
   after_save :reclaim_slug_from_history
-  after_save :sync_search_index
+  after_save :sync_search_index, if: :should_sync_search_index?
   after_destroy :remove_search_index
 
   validates :title, presence: true
@@ -35,11 +42,10 @@ class Post < ApplicationRecord
   validate :slug_must_be_globally_unique
   validate :scheduled_requires_future_published_at
   validate :published_requires_published_at
-  validate :body_must_not_contain_frontmatter
   validate :attached_images_must_be_jpeg_or_png
 
   scope :newest_first, -> {
-    order(Arel.sql("COALESCE(posts.published_at, posts.created_at) DESC"), id: :desc)
+    order(sort_at: :desc, id: :desc)
   }
   scope :publicly_visible, -> {
     where(status: [ statuses[:published], statuses[:scheduled] ])
@@ -90,44 +96,33 @@ class Post < ApplicationRecord
     social_image_alt.to_s.presence || title.to_s
   end
 
-  def images_alt_map
-    JSON.parse(images_alts.presence || "{}")
-  rescue JSON::ParserError
-    {}
-  end
-
-  def images_alt_map=(hash)
-    cleaned = {}
-    Hash(hash).each do |key, value|
-      cleaned[key.to_s] = value.to_s
-    end
-    self.images_alts = cleaned.to_json
-  end
-
-  def alt_for_image(attachment)
-    return "" if attachment.nil? || attachment.blob_id.blank?
-
-    images_alt_map[attachment.blob_id.to_s].to_s
-  end
-
-  def set_image_alt(attachment, alt)
-    return unless attachment&.blob_id
-
-    map = images_alt_map
-    map[attachment.blob_id.to_s] = alt.to_s
-    self.images_alt_map = map
+  # Prefer denormalized HTML on the public read path; avoid ActionText loads.
+  def body_plain_text
+    ActionView::Base.full_sanitizer.sanitize(body_html.to_s).to_s
   end
 
   def excerpt_from_body(words: 40)
-    text = body_markdown.to_s
-      .gsub(/```.*?```/m, " ")
-      .gsub(/`[^`]+`/, " ")
-      .gsub(/!\[[^\]]*\]\([^)]+\)/, " ")
-      .gsub(/\[([^\]]+)\]\([^)]+\)/, '\1')
-      .gsub(/[#>*_\-]+/, " ")
-      .gsub(/\s+/, " ")
-      .strip
+    text = body_plain_text.gsub(/\s+/, " ").strip
     text.split(/\s+/).first(words).join(" ").presence
+  end
+
+  # Recompute persisted list excerpts (e.g. after theme excerpt_word_limit changes).
+  def self.refresh_excerpts!(word_limit:)
+    limit = Integer(word_limit)
+    find_each { |post| post.write_excerpt_columns!(limit) }
+  end
+
+  def write_excerpt_columns!(word_limit)
+    result = Themes::Summary.call(body_html, word_limit: word_limit)
+    update_columns(
+      excerpt_html: result.html.to_s,
+      excerpt_has_more: result.has_more,
+      excerpt_word_limit: Integer(word_limit)
+    )
+  end
+
+  def excerpt_matches_word_limit?(word_limit)
+    excerpt_word_limit.present? && excerpt_word_limit.to_i == Integer(word_limit)
   end
 
   private
@@ -152,8 +147,58 @@ class Post < ApplicationRecord
     end
   end
 
-  def render_body_html
-    self.body_html = MarkdownRenderer.render(body_markdown)
+  # Matches COALESCE(published_at, created_at) for index-friendly ORDER BY.
+  def assign_sort_at
+    self.sort_at = published_at || created_at || Time.current
+  end
+
+  def sync_sort_at_after_create
+    desired = published_at || created_at
+    return if desired.blank? || sort_at == desired
+
+    update_column(:sort_at, desired)
+  end
+
+  def should_sync_body_html?
+    return true if new_record?
+    return true if will_save_change_to_body_html?
+
+    rt = rich_text_body
+    rt&.new_record? || rt&.changed?
+  end
+
+  def sync_body_html_from_rich_text
+    self.body_html = body.present? ? body.to_s : ""
+  end
+
+  def should_sync_excerpt?
+    return true if new_record?
+    return true if will_save_change_to_body_html?
+    return true if excerpt_word_limit.nil?
+
+    false
+  end
+
+  def sync_excerpt_from_body_html
+    limit = excerpt_word_limit_for_sync
+    result = Themes::Summary.call(body_html, word_limit: limit)
+    self.excerpt_html = result.html.to_s
+    self.excerpt_has_more = result.has_more
+    self.excerpt_word_limit = limit
+  end
+
+  def excerpt_word_limit_for_sync
+    Integer(Theme.active.setting("excerpt_word_limit") || 150)
+  rescue ArgumentError, TypeError
+    150
+  end
+
+  def should_sync_search_index?
+    saved_change_to_title? ||
+      saved_change_to_body_html? ||
+      saved_change_to_status? ||
+      saved_change_to_published_at? ||
+      previously_new_record?
   end
 
   def record_slug_history
@@ -198,13 +243,6 @@ class Post < ApplicationRecord
     errors.add(:published_at, "must be set for published posts")
   end
 
-  def body_must_not_contain_frontmatter
-    return if body_markdown.blank?
-    return unless MarkdownUploader.contains_frontmatter?(body_markdown)
-
-    errors.add(:body_markdown, "must not contain YAML frontmatter")
-  end
-
   def sync_search_index
     Posts::SearchIndex.upsert(self)
   end
@@ -213,23 +251,33 @@ class Post < ApplicationRecord
     Posts::SearchIndex.delete(id)
   end
 
-  def process_image_variants
-    Images::Variants.process!(featured_image) if featured_image.attached?
-    Images::Variants.process!(social_image) if social_image.attached?
-    images.each { |image| Images::Variants.process!(image) } if images.attached?
+  def queue_changed_image_variants
+    @variant_blob_ids_to_process = []
+
+    case attachment_changes["featured_image"]
+    when ActiveStorage::Attached::Changes::CreateOne
+      blob = featured_image.blob
+      @variant_blob_ids_to_process << blob.id if blob&.id
+    end
+
+    case attachment_changes["social_image"]
+    when ActiveStorage::Attached::Changes::CreateOne
+      blob = social_image.blob
+      @variant_blob_ids_to_process << blob.id if blob&.id
+    end
+  end
+
+  def enqueue_queued_image_variants
+    Array(@variant_blob_ids_to_process).uniq.each do |blob_id|
+      VariantsProcessJob.perform_later(blob_id: blob_id)
+    end
+  ensure
+    @variant_blob_ids_to_process = nil
   end
 
   def attached_images_must_be_jpeg_or_png
     validate_one_attachment_content_type(:featured_image, featured_image)
     validate_one_attachment_content_type(:social_image, social_image)
-    return unless images.attached?
-
-    images.each do |image|
-      next if Images::Variants.allowed_content_type?(image.content_type)
-
-      errors.add(:images, "must be a JPEG or PNG image")
-      break
-    end
   end
 
   def validate_one_attachment_content_type(attribute, attachment)

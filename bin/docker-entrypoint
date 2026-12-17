@@ -5,7 +5,7 @@
 if [ "$(id -u)" = "0" ]; then
   mkdir -p /rails/storage
   chown -R rails:rails /rails/storage
-  exec setpriv --reuid=rails --regid=rails --init-groups -- "$0" "$@"
+  exec setpriv --reuid=rails --regid=rails --clear-groups -- "$0" "$@"
 fi
 
 # If running the rails server then create or migrate existing database

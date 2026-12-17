@@ -6,7 +6,7 @@ class PostsController < ApplicationController
   def show
     slug = params[:slug].to_s
 
-    if (post = Post.find_public_by_slug(slug))
+    if (post = Post.with_attached_featured_image.with_attached_social_image.includes(:tags).find_public_by_slug(slug))
       render_liquid(
         "post",
         post: post,
@@ -20,7 +20,7 @@ class PostsController < ApplicationController
           og_type: "article",
           og_url: post.effective_canonical_url(post_url(post.slug)),
           is_post: true,
-          schema_type: "Article",
+          schema_type: "WebPage",
           body_class: "single single-post"
         }
       )

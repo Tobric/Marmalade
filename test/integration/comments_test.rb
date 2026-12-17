@@ -11,7 +11,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
     @post = Post.create!(
       title: "Open Thread",
       slug: "open-thread",
-      body_markdown: "Discuss freely.",
+      body: "Discuss freely.",
       status: "published",
       published_at: Time.current
     )

@@ -35,6 +35,30 @@ class RequestDrop < Liquid::Drop
     @attrs["og_url"].presence || canonical_url
   end
 
+  def twitter_card
+    @attrs["twitter_card"].presence || (og_image.present? ? "summary_large_image" : "summary")
+  end
+
+  def twitter_title
+    @attrs["twitter_title"].presence || og_title
+  end
+
+  def twitter_description
+    @attrs["twitter_description"].presence || og_description
+  end
+
+  def twitter_image
+    @attrs["twitter_image"].presence || og_image
+  end
+
+  def robots
+    @attrs["robots"].to_s
+  end
+
+  def json_ld
+    @attrs["json_ld"].to_s
+  end
+
   def is_home
     !!@attrs["is_home"]
   end

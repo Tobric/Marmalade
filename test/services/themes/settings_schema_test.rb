@@ -7,7 +7,7 @@ class Themes::SettingsSchemaTest < ActiveSupport::TestCase
 
     assert schema.valid?
     assert_equal 7, schema.settings.size
-    assert_equal "markdown", schema.find("sidebar").type
+    assert_equal "rich_text", schema.find("sidebar").type
     assert_equal 150, schema.find("excerpt_word_limit").default
     assert_equal false, schema.find("about_cue_enabled").default
     assert_equal "About", schema.find("about_cue_text").default

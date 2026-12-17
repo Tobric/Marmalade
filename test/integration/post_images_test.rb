@@ -20,7 +20,7 @@ class PostImagesTest < ActionDispatch::IntegrationTest
         post: {
           title: "With Image",
           slug: "with-image",
-          body_markdown: "Photo post",
+          body: "Photo post",
           status: "published",
           published_at: Time.current.iso8601,
           featured_image: jpeg
@@ -65,7 +65,7 @@ class PostImagesTest < ActionDispatch::IntegrationTest
       post: {
         title: "PNG Post",
         slug: "png-post",
-        body_markdown: "PNG",
+        body: "PNG",
         status: "published",
         published_at: Time.current.iso8601,
         featured_image: png,
@@ -91,7 +91,7 @@ class PostImagesTest < ActionDispatch::IntegrationTest
       post: {
         title: "Alt Fallback",
         slug: "alt-fallback",
-        body_markdown: "Hi",
+        body: "Hi",
         status: "published",
         published_at: Time.current.iso8601,
         featured_image: jpeg,
@@ -108,15 +108,18 @@ class PostImagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'alt="Alt Fallback"'
   end
 
-  test "admin form exposes alt fields and jpeg/png accept" do
+  test "admin form hides alt until image exists and keeps jpeg/png accept" do
     get new_admin_post_url
     assert_response :success
-    assert_select "input[name='post[featured_image_alt]']"
-    assert_select "input[name='post[social_image_alt]']"
     assert_select "input[type=file][name='post[featured_image]'][accept='image/jpeg,image/png']"
     assert_select "input[type=file][name='post[social_image]'][accept='image/jpeg,image/png']"
-    assert_select "input[type=file][name='post[images][]'][accept='image/jpeg,image/png']"
-    # Social share image + alt live in Images, not SEO (SEO is title/description/canonical/exclude).
+    assert_select "input[type=file][name='post[images][]']", count: 0
+    assert_select "lexxy-editor[data-controller~='lexxy-image-alt']"
+    # Alt controls exist for JS reveal but stay hidden with no uploaded image.
+    assert_select ".image-slot-alt[hidden] input[name='post[featured_image_alt]']"
+    assert_select ".image-slot-alt[hidden] input[name='post[social_image_alt]']"
+    assert_select "input[name='post[featured_image_alt]'][placeholder='']"
+    assert_select "input[name='post[social_image_alt]'][placeholder='']"
     assert_select "fieldset" do |fieldsets|
       images = fieldsets.find { |fs| fs.to_html.include?("<legend>Images</legend>") }
       seo = fieldsets.find { |fs| fs.to_html.include?("<legend>SEO</legend>") }
@@ -132,6 +135,27 @@ class PostImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "edit form shows alt under attached featured and social images" do
+    post_record = Post.create!(
+      title: "With Images",
+      slug: "with-images",
+      body: "<p>Hi</p>",
+      status: "draft",
+      featured_image_alt: "",
+      social_image_alt: ""
+    )
+    bytes = minimal_jpeg_bytes
+    post_record.featured_image.attach(io: StringIO.new(bytes), filename: "feat.jpg", content_type: "image/jpeg")
+    post_record.social_image.attach(io: StringIO.new(bytes), filename: "soc.jpg", content_type: "image/jpeg")
+
+    get edit_admin_post_url(post_record)
+    assert_response :success
+    assert_select ".image-slot-alt:not([hidden]) input[name='post[featured_image_alt]']"
+    assert_select ".image-slot-alt:not([hidden]) input[name='post[social_image_alt]']"
+    assert_select "label", text: "Alt text for featured image"
+    assert_select "label", text: "Alt text for social share image"
+  end
+
   test "rejects non jpeg/png uploads" do
     path = Rails.root.join("tmp/test-upload.gif")
     FileUtils.mkdir_p(path.dirname)
@@ -143,7 +167,7 @@ class PostImagesTest < ActionDispatch::IntegrationTest
         post: {
           title: "Bad Image",
           slug: "bad-image",
-          body_markdown: "nope",
+          body: "nope",
           status: "draft",
           featured_image: gif
         }
@@ -152,40 +176,101 @@ class PostImagesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "additional image alt persists and appears in liquid" do
-    jpeg = tiny_jpeg_upload(filename: "extra.jpg")
+  test "inline ActionText image with alt and caption renders on the public post" do
+    path = Rails.root.join("tmp/inline-public.jpg")
+    FileUtils.mkdir_p(path.dirname)
+    File.binwrite(path, minimal_jpeg_bytes)
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: File.open(path),
+      filename: "inline-public.jpg",
+      content_type: "image/jpeg"
+    )
 
-    post admin_posts_url, params: {
-      post: {
-        title: "Extras",
-        slug: "extras",
-        body_markdown: "Body",
-        status: "published",
-        published_at: Time.current.iso8601,
-        images: [ jpeg ]
+    html = <<~HTML
+      <div>
+        <p>Before image.</p>
+        <action-text-attachment
+          sgid="#{blob.attachable_sgid}"
+          content-type="image/jpeg"
+          url="#{rails_blob_path(blob, only_path: true)}"
+          filename="inline-public.jpg"
+          filesize="#{blob.byte_size}"
+          width="1"
+          height="1"
+          previewable="true"
+          presentation="gallery"
+          alt="A sunlit desk"
+          caption="Morning light"></action-text-attachment>
+        <p>After image.</p>
+      </div>
+    HTML
+
+    post_record = Post.create!(
+      title: "Inline Public",
+      slug: "inline-public",
+      body: html,
+      status: "published",
+      published_at: 1.minute.ago
+    )
+
+    assert_includes post_record.body.body.to_html, 'alt="A sunlit desk"'
+    assert_includes post_record.body.body.to_html, 'caption="Morning light"'
+    assert_includes ActionText::Attachment::ATTRIBUTES, "alt"
+
+    get post_path(post_record.slug)
+    assert_response :success
+    assert_includes response.body, "Before image."
+    assert_includes response.body, 'alt="A sunlit desk"'
+    assert_includes response.body, "Morning light"
+    assert_match(/<img[^>]+alt="A sunlit desk"/, response.body)
+    assert_select ".entry-content figure.attachment img"
+  end
+
+  test "title-only update skips image variant processing" do
+    bytes = minimal_jpeg_bytes
+    post_record = Post.create!(title: "Skip Process", slug: "skip-process", body: "<p>Hi</p>", status: "draft")
+    post_record.featured_image.attach(io: StringIO.new(bytes), filename: "feat.jpg", content_type: "image/jpeg")
+    post_record.social_image.attach(io: StringIO.new(bytes), filename: "soc.jpg", content_type: "image/jpeg")
+
+    assert_no_enqueued_jobs only: VariantsProcessJob do
+      patch admin_post_url(post_record), params: {
+        post: {
+          title: "Skip Process Edited",
+          slug: "skip-process",
+          body: "<p>Hi</p>",
+          status: "draft"
+        }
       }
-    }
-    created = Post.find_by!(slug: "extras")
-    assert created.images.attached?
-    blob_id = created.images.first.blob_id
+    end
 
-    patch admin_post_url(created), params: {
-      post: {
-        title: "Extras",
-        slug: "extras",
-        body_markdown: "Body",
-        status: "published",
-        published_at: created.published_at.to_date.iso8601,
-        images_alts: { blob_id.to_s => "Extra chart" }
+    assert_redirected_to edit_admin_post_path(post_record)
+    post_record.reload
+    assert post_record.featured_image.attached?
+    assert post_record.social_image.attached?
+  end
+
+  test "attaching a new featured image enqueues variant processing once" do
+    jpeg = tiny_jpeg_upload(filename: "new-feat.jpg")
+    post_record = Post.create!(title: "New Feat", slug: "new-feat", body: "<p>Hi</p>", status: "draft")
+
+    assert_enqueued_jobs 1, only: VariantsProcessJob do
+      patch admin_post_url(post_record), params: {
+        post: {
+          title: "New Feat",
+          slug: "new-feat",
+          body: "<p>Hi</p>",
+          status: "draft",
+          featured_image: jpeg
+        }
       }
-    }
-    assert_redirected_to edit_admin_post_path(created)
+    end
 
-    created.reload
-    assert_equal "Extra chart", created.alt_for_image(created.images.first)
+    assert_redirected_to edit_admin_post_path(post_record)
+    assert post_record.reload.featured_image.attached?
   end
 
   private
+
 
   def tiny_jpeg_upload(filename: "test-upload.jpg")
     path = Rails.root.join("tmp", filename)

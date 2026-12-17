@@ -1,6 +1,6 @@
 {% if posts.size > 0 %}
 <header class="header">
-  <h1 class="entry-title" itemprop="name">Search Results for: {{ page.search_query }}</h1>
+  <h1 class="entry-title">Search Results for: {{ page.search_query }}</h1>
 </header>
 {% for post in posts %}
   {% render 'entry', post: post, singular: false, page: page, site: site, theme: theme %}
@@ -9,9 +9,9 @@
 {% else %}
 <article id="post-0" class="post no-results not-found">
   <header class="header">
-    <h1 class="entry-title" itemprop="name">{% if page.search_query != blank %}Nothing Found{% else %}Search{% endif %}</h1>
+    <h1 class="entry-title">{% if page.search_query != blank %}Nothing Found{% else %}Search{% endif %}</h1>
   </header>
-  <div class="entry-content" itemprop="mainContentOfPage">
+  <div class="entry-content">
     {% if page.search_query != blank %}
     <p>Sorry, nothing matched your search. Please try again.</p>
     {% else %}

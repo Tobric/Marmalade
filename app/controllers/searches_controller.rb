@@ -6,6 +6,8 @@ class SearchesController < ApplicationController
   def show
     query = params[:q].to_s.strip
     page = [ params[:page].to_i, 1 ].max
+    return if liquid_not_modified?("search")
+
     posts = []
     total = 0
 
@@ -18,6 +20,7 @@ class SearchesController < ApplicationController
 
     render_liquid(
       "search",
+      check_freshness: false,
       posts: posts,
       pagination: PaginationDrop.new(
         page: page,
@@ -32,6 +35,7 @@ class SearchesController < ApplicationController
         is_search: true,
         search_query: query,
         schema_type: "SearchResultsPage",
+        robots: "noindex,follow",
         body_class: "search"
       }
     )

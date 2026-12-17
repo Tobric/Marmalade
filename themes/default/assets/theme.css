@@ -817,6 +817,28 @@ button:focus,
 	padding-left: 1.1rem;
 }
 
+.entry-content .attachment,
+.entry-content figure.attachment {
+	display: block;
+	margin: 1.6rem 0;
+}
+
+.entry-content .attachment img,
+.entry-content figure.attachment img {
+	display: block;
+	height: auto;
+	max-width: 100%;
+}
+
+.entry-content .attachment__caption,
+.entry-content figure.attachment figcaption {
+	color: var(--tr-muted);
+	font-family: var(--tr-sans);
+	font-size: 0.85rem;
+	line-height: 1.4;
+	margin-top: 0.55rem;
+}
+
 .entry-content h2,
 .entry-content h3,
 .entry-content h4,

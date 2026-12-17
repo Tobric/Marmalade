@@ -10,14 +10,14 @@ class SearchFtsTest < ActionDispatch::IntegrationTest
     Post.create!(
       title: "Kitchen Log",
       slug: "kitchen-log",
-      body_markdown: "Today I cooked bergamot marmalade slowly.",
+      body: "Today I cooked bergamot marmalade slowly.",
       status: "published",
       published_at: Time.current
     )
     Post.create!(
       title: "Hidden Draft",
       slug: "hidden-draft",
-      body_markdown: "bergamot marmalade draft",
+      body: "bergamot marmalade draft",
       status: "draft"
     )
 

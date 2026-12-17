@@ -9,21 +9,27 @@ module Feed
       per_page = params[:per_page].presence&.to_i || FEED_PER_PAGE
       per_page = FEED_PER_PAGE if per_page < 1 || per_page > 20
 
-      scope = Post.publicly_visible.newest_first
+      scope = Post.publicly_visible.newest_first.with_attached_featured_image
       total = scope.count
-      posts = scope.offset(offset).limit(per_page)
+      posts = scope.offset(offset).limit(per_page).includes(:tags)
 
       theme = active_theme
+      renderer = Themes::Renderer.new(theme: theme)
+      site_drop = SiteDrop.new(site_settings, view_context: view_context)
+      theme_drop = ThemeDrop.new(theme)
+      page_drop = RequestDrop.new("is_home" => true, "body_class" => "home")
+      comments_drop = CommentsDrop.new(enabled: site_settings.comments_enabled?)
+
       fragments = posts.map { |post|
-        Themes::Renderer.render_partial(
+        renderer.render_partial(
           "entry",
           assigns: {
-            "site" => SiteDrop.new(site_settings, view_context: view_context),
-            "theme" => ThemeDrop.new(theme),
-            "page" => RequestDrop.new("is_home" => true, "body_class" => "home"),
+            "site" => site_drop,
+            "theme" => theme_drop,
+            "page" => page_drop,
             "post" => PostDrop.new(post, view_context: view_context, settings: site_settings, theme: theme, singular: false),
             "singular" => false,
-            "comments" => CommentsDrop.new(enabled: site_settings.comments_enabled?)
+            "comments" => comments_drop
           }
         )
       }

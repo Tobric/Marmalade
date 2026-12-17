@@ -6,7 +6,7 @@
   "settings": [
     {
       "id": "sidebar",
-      "type": "markdown",
+      "type": "rich_text",
       "label": "Sidebar / about",
       "default": ""
     },

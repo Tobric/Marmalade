@@ -6,7 +6,7 @@ class CommentTest < ActiveSupport::TestCase
     @post = Post.create!(
       title: "Commentable",
       slug: "commentable",
-      body_markdown: "Hello world",
+      body: "Hello world",
       status: "published",
       published_at: Time.current
     )

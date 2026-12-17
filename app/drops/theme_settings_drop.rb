@@ -2,6 +2,7 @@ class ThemeSettingsDrop < Liquid::Drop
   def initialize(values, schema: nil)
     @values = values.transform_keys(&:to_s)
     @schema = schema
+    @presented = {}
   end
 
   def liquid_method_missing(method)
@@ -37,8 +38,14 @@ class ThemeSettingsDrop < Liquid::Drop
   private
 
   def present(setting, raw)
-    return MarkdownRenderer.render(raw) if setting&.type == "markdown"
+    cache_key = setting&.id || raw.object_id
+    return @presented[cache_key] if @presented.key?(cache_key)
 
-    raw
+    @presented[cache_key] =
+      if setting&.type == "rich_text"
+        HtmlSanitizer.fragment(raw)
+      else
+        raw
+      end
   end
 end

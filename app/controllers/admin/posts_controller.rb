@@ -50,12 +50,21 @@ module Admin
     end
 
     def post_params
-      params.require(:post).permit(
-        :title, :slug, :body_markdown, :status,
+      permitted = params.require(:post).permit(
+        :title, :slug, :body, :status,
         :seo_title, :seo_description, :canonical_url,
         :exclude_from_sitemap, :featured_image, :featured_image_alt,
-        :social_image, :social_image_alt, images: []
+        :social_image, :social_image_alt
       )
+      scrub_blank_image_uploads!(permitted)
+      permitted
+    end
+
+    # Blank file inputs must not clear an existing featured/social image.
+    def scrub_blank_image_uploads!(permitted)
+      %i[featured_image social_image].each do |key|
+        permitted.delete(key) if permitted[key].blank?
+      end
     end
 
     def apply_post_attributes!(post)
@@ -63,33 +72,63 @@ module Admin
       apply_published_date!(post)
       apply_slug_strategy!(post)
       apply_image_removals!(post)
-      apply_images_alts!(post)
     end
 
-    # Date-only UI: store midnight in the app zone, or keep existing time-of-day
-    # when the chosen calendar date is unchanged.
+    # Publish date (and time when scheduled) in the app timezone.
+    # Non-scheduled: date-only UI — midnight for a new date, or keep existing
+    # time-of-day when the calendar date is unchanged.
+    # Scheduled: date + optional time field; blank time keeps prior time-of-day
+    # or defaults to 09:00.
     def apply_published_date!(post)
-      raw = params.dig(:post, :published_at).to_s.strip
+      raw_date = params.dig(:post, :published_at).to_s.strip
 
-      if raw.blank?
+      if raw_date.blank?
         post.published_at = nil
         return
       end
 
       date =
         begin
-          Date.iso8601(raw)
+          Date.iso8601(raw_date)
         rescue ArgumentError
           nil
         end
       return unless date
 
       previous = post.published_at
-      if previous && previous.in_time_zone.to_date == date
+
+      if post.scheduled?
+        hour, min = parse_published_time(params.dig(:post, :published_at_time))
+        if hour.nil?
+          if previous
+            local = previous.in_time_zone
+            hour = local.hour
+            min = local.min
+          else
+            hour = 9
+            min = 0
+          end
+        end
+        post.published_at = Time.zone.local(date.year, date.month, date.day, hour, min)
+      elsif previous && previous.in_time_zone.to_date == date
         post.published_at = previous
       else
         post.published_at = Time.zone.local(date.year, date.month, date.day)
       end
+    end
+
+    def parse_published_time(raw)
+      value = raw.to_s.strip
+      return nil if value.blank?
+
+      match = value.match(/\A(\d{1,2}):(\d{2})(?::(\d{2}))?\z/)
+      return nil unless match
+
+      hour = match[1].to_i
+      min = match[2].to_i
+      return nil unless hour.between?(0, 23) && min.between?(0, 59)
+
+      [ hour, min ]
     end
 
     # Blank slug → auto-generate with suffix. Custom slug → validate as-is (clear error on collision).
@@ -113,17 +152,5 @@ module Admin
       end
     end
 
-    # Per-attachment alt texts for has_many :images, keyed by blob id.
-    def apply_images_alts!(post)
-      raw = params.dig(:post, :images_alts)
-      return if raw.blank?
-
-      hash = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw
-      map = post.images_alt_map
-      hash.each do |blob_id, alt|
-        map[blob_id.to_s] = alt.to_s
-      end
-      post.images_alt_map = map
-    end
   end
 end

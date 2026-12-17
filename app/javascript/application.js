@@ -1,3 +1,2 @@
-// Configure your import map in config/importmap.rb. Read more: https://github.com/rails/importmap-rails
+// Public entry: Turbo only. Stimulus/Lexxy stay admin-only.
 import "@hotwired/turbo-rails"
-import "controllers"

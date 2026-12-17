@@ -11,6 +11,7 @@ class SmtpSettingsTest < ActionDispatch::IntegrationTest
 
   test "admin can save smtp settings" do
     patch admin_settings_path, params: {
+      section: "smtp",
       site_setting: {
         name: @settings.name,
         active_theme_key: @settings.active_theme_key,
@@ -22,7 +23,7 @@ class SmtpSettingsTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     @settings.reload
     assert_equal "smtp.brevo.com", @settings.smtp_host
     assert_equal "api-user", @settings.smtp_username
@@ -38,6 +39,7 @@ class SmtpSettingsTest < ActionDispatch::IntegrationTest
     )
 
     patch admin_settings_path, params: {
+      section: "smtp",
       site_setting: {
         name: @settings.name,
         active_theme_key: @settings.active_theme_key,
@@ -48,7 +50,7 @@ class SmtpSettingsTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     assert_equal "keep-me", @settings.reload.smtp_password
   end
 
@@ -63,7 +65,7 @@ class SmtpSettingsTest < ActionDispatch::IntegrationTest
     assert_emails 1 do
       post test_email_admin_settings_path
     end
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     follow_redirect!
     assert_match(/Test email sent/, flash[:notice].to_s + response.body)
 
@@ -76,7 +78,7 @@ class SmtpSettingsTest < ActionDispatch::IntegrationTest
     assert_no_emails do
       post test_email_admin_settings_path
     end
-    assert_redirected_to admin_settings_path
+    assert_response :redirect; assert_match %r{\Ahttp://www.example.com/admin/settings(?:#.*)?\z}, @response.redirect_url
     follow_redirect!
     assert_match(/Configure SMTP/, flash[:alert].to_s + response.body)
   end
@@ -87,7 +89,7 @@ class SmtpSettingsTest < ActionDispatch::IntegrationTest
     post_record = Post.create!(
       title: "Notify Me",
       slug: "notify-me",
-      body_markdown: "Hi",
+      body: "Hi",
       status: "published",
       published_at: Time.current
     )

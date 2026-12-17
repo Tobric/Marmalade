@@ -3,13 +3,13 @@ module Themes
   #
   # Each setting:
   #   id (required) — Liquid key under theme.settings.<id>
-  #   type — boolean | string | integer | select | markdown
+  #   type — boolean | string | integer | select | rich_text | markdown (legacy alias of rich_text)
   #   label — admin field label
   #   default — used when no stored value
   #   options — for select: [{ "value" => "...", "label" => "..." }, ...]
-  # markdown is stored as markdown; Liquid exposes sanitized HTML.
+  # rich_text is stored as HTML; Liquid exposes sanitized HTML.
   class SettingsSchema
-    TYPES = %w[boolean string integer select markdown].freeze
+    TYPES = %w[boolean string integer select rich_text markdown].freeze
     ID_FORMAT = /\A[a-z][a-z0-9_]*\z/
 
     Setting = Struct.new(:id, :type, :label, :default, :options, keyword_init: true)
@@ -110,7 +110,7 @@ module Themes
       end
 
       id = entry["id"].to_s
-      type = entry["type"].to_s
+      type = normalize_type(entry["type"].to_s)
       label = entry["label"].to_s
 
       if id.blank? || id !~ ID_FORMAT
@@ -144,6 +144,10 @@ module Themes
       @by_id[id] = setting
     end
 
+    def normalize_type(type)
+      type == "markdown" ? "rich_text" : type
+    end
+
     def normalize_options(raw, id, type)
       return nil unless type == "select"
 
@@ -174,7 +178,7 @@ module Themes
       case type
       when "boolean" then false
       when "integer" then 0
-      when "string", "select", "markdown" then ""
+      when "string", "select", "rich_text", "markdown" then ""
       end
     end
 
@@ -200,7 +204,7 @@ module Themes
         ActiveModel::Type::Boolean.new.cast(raw) || false
       when "integer"
         Integer(raw)
-      when "string", "markdown"
+      when "string", "rich_text", "markdown"
         raw.nil? ? "" : raw.to_s
       when "select"
         value = raw.nil? ? "" : raw.to_s
