@@ -24,11 +24,18 @@ class SiteSetting < ApplicationRecord
       newsletter_auth_header newsletter_auth_value_template newsletter_json_body
       newsletter_success_message newsletter_error_message
     ],
-    smtp: %i[smtp_host smtp_port smtp_username smtp_password smtp_from_address],
+    smtp: %i[
+      email_delivery email_api_provider email_api_key
+      smtp_host smtp_port smtp_username smtp_password smtp_from_address
+    ],
     advanced: %i[header_scripts]
   }.freeze
 
+  EMAIL_DELIVERIES = %w[smtp http_api].freeze
+  EMAIL_API_PROVIDERS = %w[resend brevo sendgrid mailgun].freeze
+
   encrypts :smtp_username, :smtp_password
+  encrypts :email_api_key
   encrypts :newsletter_api_key
 
   has_one_attached :profile_image
@@ -46,6 +53,10 @@ class SiteSetting < ApplicationRecord
 
   validates :name, presence: true, if: -> { section_includes?(:branding) }
   validates :active_theme_key, presence: true, if: -> { section_includes?(:theme) }
+  validates :email_delivery, inclusion: { in: EMAIL_DELIVERIES },
+            if: -> { section_includes?(:smtp) }
+  validates :email_api_provider, inclusion: { in: EMAIL_API_PROVIDERS },
+            if: -> { section_includes?(:smtp) }
   validates :smtp_port, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 65_535 },
             if: -> { section_includes?(:smtp) }
   validates :smtp_from_address, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true,
@@ -154,7 +165,11 @@ class SiteSetting < ApplicationRecord
     return true if validation_section.to_s == "smtp"
     return false if validation_section.present?
 
-    will_save_change_to_smtp_host? || will_save_change_to_smtp_from_address?
+    will_save_change_to_email_delivery? ||
+      will_save_change_to_email_api_provider? ||
+      will_save_change_to_email_api_key? ||
+      will_save_change_to_smtp_host? ||
+      will_save_change_to_smtp_from_address?
   end
 
   def profile_image_url(view_context = nil)
@@ -235,8 +250,24 @@ class SiteSetting < ApplicationRecord
     smtp_host.to_s.strip.present? && smtp_from_address.to_s.strip.present?
   end
 
+  def http_api_configured?
+    email_api_key.to_s.strip.present? && smtp_from_address.to_s.strip.present?
+  end
+
+  def email_configured?
+    http_api_delivery? ? http_api_configured? : smtp_configured?
+  end
+
+  def http_api_delivery?
+    email_delivery.to_s == SmtpConfig::DELIVERY_HTTP_API
+  end
+
   def smtp_password_set?
     smtp_password.present?
+  end
+
+  def email_api_key_set?
+    email_api_key.present?
   end
 
   def newsletter_configured?
@@ -306,6 +337,14 @@ class SiteSetting < ApplicationRecord
   end
 
   def smtp_fields_consistent
+    if http_api_delivery?
+      return if email_api_key.blank? && smtp_from_address.blank?
+      return if http_api_configured?
+
+      errors.add(:base, "API key and from address are both required for HTTPS email delivery")
+      return
+    end
+
     return if smtp_host.blank? && smtp_from_address.blank?
     return if smtp_configured?
 

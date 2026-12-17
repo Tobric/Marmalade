@@ -16,6 +16,7 @@ module Admin
 
       attrs = settings_params_for(section)
       clear_blank_smtp_password!(attrs) if section.blank? || section == "smtp"
+      clear_blank_email_api_key!(attrs) if section.blank? || section == "smtp"
       clear_blank_newsletter_api_key!(attrs) if section.blank? || section == "newsletter"
       apply_profile_image_removal!(@settings) if section.blank? || section == "branding"
 
@@ -36,8 +37,8 @@ module Admin
 
     def test_email
       @settings = SiteSetting.current
-      unless @settings.smtp_configured?
-        redirect_to admin_settings_path, alert: "Configure SMTP host and from address before sending a test email."
+      unless @settings.email_configured?
+        redirect_to admin_settings_path, alert: "Configure email delivery (SMTP or an HTTPS API) before sending a test email."
         return
       end
 
@@ -45,7 +46,7 @@ module Admin
       CommentsMailer.test_message(to: recipient).deliver_now
       redirect_to admin_settings_path, notice: "Test email sent to #{recipient}."
     rescue StandardError => e
-      redirect_to admin_settings_path, alert: "Test email failed: #{e.message}"
+      redirect_to admin_settings_path, alert: "Test email failed: #{SmtpConfig.humanize_delivery_error(e, @settings)}"
     end
 
     private
@@ -124,6 +125,12 @@ module Admin
       return unless attrs.key?(:smtp_password) && attrs[:smtp_password].blank?
 
       attrs.delete(:smtp_password)
+    end
+
+    def clear_blank_email_api_key!(attrs)
+      return unless attrs.key?(:email_api_key) && attrs[:email_api_key].blank?
+
+      attrs.delete(:email_api_key)
     end
 
     def clear_blank_newsletter_api_key!(attrs)

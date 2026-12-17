@@ -321,22 +321,61 @@
     </div>
   </section>
 
-  <%# SMTP %>
+  <%# Email delivery %>
   <section class="settings-section" id="smtp" data-settings-mode-target="panel" data-settings-section data-open="false">
     <button type="button" class="settings-section-toggle" data-action="settings-mode#toggleSection" aria-expanded="false">
-      <h2>Email (SMTP)</h2>
+      <h2>Email</h2>
     </button>
     <div class="settings-section-body">
       <%= form_with model: @settings, url: admin_settings_path, method: :patch, class: "settings-form" do |f| %>
         <%= hidden_field_tag :section, "smtp" %>
         <p class="hint settings-advanced-only">
-          Outbound delivery starts only after you configure an external relay. Username and password are encrypted at rest.
+          Prefer an HTTPS API when the host blocks outbound SMTP. SMTP works when the environment allows it. Secrets are encrypted at rest.
         </p>
-        <% if @settings.smtp_configured? %>
+        <% if @settings.email_configured? %>
           <p class="hint">Status: configured — comment notifications will email the admin.</p>
         <% else %>
           <p class="hint">Status: not configured — inbox only.</p>
         <% end %>
+        <fieldset>
+          <legend>Delivery mode</legend>
+          <p class="hint">Only one mode sends mail. The other settings are kept but unused — no duplicate delivery.</p>
+          <p>
+            <label>
+              <%= f.radio_button :email_delivery, "http_api" %>
+              HTTPS API (Resend, Brevo, SendGrid, Mailgun)
+            </label>
+          </p>
+          <p>
+            <label>
+              <%= f.radio_button :email_delivery, "smtp" %>
+              SMTP relay
+            </label>
+          </p>
+        </fieldset>
+        <p>
+          <%= f.label :smtp_from_address, "From address" %><br>
+          <%= f.email_field :smtp_from_address, placeholder: "blog@example.com" %>
+        </p>
+        <p class="hint">Must be a verified sender/domain with your provider.</p>
+
+        <h3>HTTPS API</h3>
+        <p>
+          <%= f.label :email_api_provider, "Provider" %><br>
+          <%= f.select :email_api_provider, [
+                ["Resend", "resend"],
+                ["Brevo", "brevo"],
+                ["SendGrid", "sendgrid"],
+                ["Mailgun", "mailgun"]
+              ] %>
+        </p>
+        <p>
+          <%= f.label :email_api_key, "API key" %><br>
+          <%= f.password_field :email_api_key, autocomplete: "new-password", value: "", placeholder: (@settings.email_api_key_set? ? "•••••••• (leave blank to keep)" : "") %>
+        </p>
+        <p class="hint settings-advanced-only">Mailgun uses the domain from the From address (e.g. example.com for blog@example.com).</p>
+
+        <h3>SMTP relay</h3>
         <p>
           <%= f.label :smtp_host, "SMTP host" %><br>
           <%= f.text_field :smtp_host, placeholder: "smtp.example.com", autocomplete: "off" %>
@@ -352,10 +391,6 @@
         <p>
           <%= f.label :smtp_password, "Password" %><br>
           <%= f.password_field :smtp_password, autocomplete: "new-password", value: "", placeholder: (@settings.smtp_password_set? ? "•••••••• (leave blank to keep)" : "") %>
-        </p>
-        <p>
-          <%= f.label :smtp_from_address, "From address" %><br>
-          <%= f.email_field :smtp_from_address, placeholder: "blog@example.com" %>
         </p>
         <p><%= f.submit "Save email", class: "button button-primary" %></p>
       <% end %>
@@ -383,7 +418,7 @@
 
 <section class="settings-section" id="smtp-test">
   <h2>Send test email</h2>
-  <p class="hint">Configure and save SMTP above first, then send a test to your admin account.</p>
+  <p class="hint">Configure and save email delivery above first, then send a test to your admin account.</p>
   <%= button_to "Send test email", test_email_admin_settings_path, method: :post, class: "button" %>
 </section>
 

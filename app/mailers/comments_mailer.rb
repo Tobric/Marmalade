@@ -12,7 +12,7 @@ class CommentsMailer < ApplicationMailer
 
   def test_message(to:)
     @settings = SiteSetting.current
-    mail(to: to, subject: "[#{@settings.name}] SMTP test")
+    mail(to: to, subject: "[#{@settings.name}] Email test")
   end
 
   private
