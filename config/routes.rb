@@ -14,6 +14,7 @@ Rails.application.routes.draw do
     resource :settings, only: %i[show update] do
       post :test_email
     end
+    resource :account, only: %i[show update]
     resource :export, only: %i[show]
     resources :themes, only: %i[index create destroy] do
       member do

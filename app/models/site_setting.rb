@@ -39,6 +39,7 @@ class SiteSetting < ApplicationRecord
   after_save :queue_profile_image_variant
   after_commit :enqueue_queued_profile_image_variant, on: %i[create update]
   after_commit :apply_public_url_options!, on: %i[create update]
+  after_commit :apply_smtp_config!, on: %i[create update]
   after_commit :clear_current_site_setting_memo, on: %i[create update destroy]
 
   attr_accessor :validation_section
@@ -298,6 +299,10 @@ class SiteSetting < ApplicationRecord
 
   def apply_public_url_options!
     self.class.apply_public_url_options!
+  end
+
+  def apply_smtp_config!
+    SmtpConfig.apply!
   end
 
   def smtp_fields_consistent

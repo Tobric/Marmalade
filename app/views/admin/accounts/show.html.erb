@@ -1,0 +1,44 @@
+<% content_for :title, "Account — Marmalade" %>
+
+<div class="admin-header">
+  <h1>Account</h1>
+</div>
+
+<p class="hint">Change the signed-in admin email and password. Password changes require your current password.</p>
+
+<section class="settings-section" id="email">
+  <h2>Email</h2>
+  <div class="settings-section-body">
+    <%= form_with model: @user, url: admin_account_path, method: :patch, class: "settings-form" do |f| %>
+      <%= hidden_field_tag :section, "email" %>
+      <p>
+        <%= f.label :email_address, "Email address" %><br>
+        <%= f.email_field :email_address, required: true, autocomplete: "username" %>
+      </p>
+      <p><%= f.submit "Save email", class: "button button-primary" %></p>
+    <% end %>
+  </div>
+</section>
+
+<section class="settings-section" id="password">
+  <h2>Password</h2>
+  <div class="settings-section-body">
+    <%= form_with model: @user, url: admin_account_path, method: :patch, class: "settings-form" do |f| %>
+      <%= hidden_field_tag :section, "password" %>
+      <p>
+        <%= f.label :current_password, "Current password" %><br>
+        <%= f.password_field :current_password, required: true, autocomplete: "current-password", maxlength: 72, value: nil %>
+      </p>
+      <p>
+        <%= f.label :password, "New password" %><br>
+        <%= f.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, value: nil %>
+      </p>
+      <p>
+        <%= f.label :password_confirmation, "Confirm new password" %><br>
+        <%= f.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72, value: nil %>
+      </p>
+      <p class="hint">Other signed-in sessions will be signed out after a password change.</p>
+      <p><%= f.submit "Update password", class: "button button-primary" %></p>
+    <% end %>
+  </div>
+</section>

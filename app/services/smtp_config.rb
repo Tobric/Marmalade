@@ -12,8 +12,8 @@ class SmtpConfig
 
     ActionMailer::Base.default from: settings.smtp_from_address
 
-    # Keep the :test delivery method in the test environment.
-    return if Rails.env.test?
+    # Keep :test in the test environment unless a test switched to :smtp.
+    return if Rails.env.test? && ActionMailer::Base.delivery_method == :test
 
     ActionMailer::Base.delivery_method = :smtp
     ActionMailer::Base.smtp_settings = smtp_settings_hash(settings)
@@ -21,12 +21,13 @@ class SmtpConfig
 
   def self.smtp_settings_hash(settings = SiteSetting.current)
     {
-      address: settings.smtp_host,
+      address: settings.smtp_host.to_s.strip.presence,
       port: settings.smtp_port.presence || DEFAULT_PORT,
-      user_name: settings.smtp_username.presence,
+      user_name: settings.smtp_username.to_s.strip.presence,
       password: settings.smtp_password.presence,
       authentication: :plain,
       enable_starttls_auto: true
     }.compact
   end
 end
+
