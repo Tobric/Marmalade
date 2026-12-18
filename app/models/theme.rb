@@ -10,6 +10,8 @@ class Theme < ApplicationRecord
   validates :api_version, numericality: { only_integer: true, greater_than: 0 }
 
   after_save :clear_settings_memo!, if: :saved_change_to_settings_data?
+  after_commit :clear_liquid_template_cache!, on: %i[create destroy]
+  after_commit :clear_liquid_template_cache_if_files_changed!, on: :update
 
   scope :usable, -> { where(broken: false) }
 
@@ -114,5 +116,18 @@ class Theme < ApplicationRecord
   def clear_settings_memo!
     @settings_schema = nil
     @resolved_settings = nil
+  end
+
+  def clear_liquid_template_cache!
+    Themes::Renderer.clear_template_cache!
+  end
+
+  def clear_liquid_template_cache_if_files_changed!
+    return unless saved_change_to_root_path? ||
+      saved_change_to_key? ||
+      saved_change_to_source? ||
+      saved_change_to_broken?
+
+    clear_liquid_template_cache!
   end
 end

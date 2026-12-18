@@ -3,7 +3,11 @@ module Themes
     class RenderError < StandardError; end
 
     RENDER_LENGTH_LIMIT = 1_000_000
-    ASSIGN_SCORE_LIMIT = 50_000
+    # Must cover `content_for_layout` (full page body string scored at Context init)
+    # plus captured `{% render %}` partial output in the same render.
+    ASSIGN_SCORE_LIMIT = RENDER_LENGTH_LIMIT
+    # Soft ceiling so theme edits / uploads cannot grow the process-wide cache without bound.
+    MAX_TEMPLATE_CACHE_ENTRIES = 64
 
     @template_cache = {}
     @template_cache_mutex = Mutex.new
@@ -86,14 +90,27 @@ module Themes
 
       mtime = path.mtime.to_i
       cache_key = "#{theme.key}:#{name}:#{mtime}:#{path}"
+      family_prefix = "#{theme.key}:#{name}:"
 
       self.class.template_cache_mutex.synchronize do
         cache = self.class.template_cache
-        return cache[cache_key] if cache[cache_key]
+        if (hit = cache[cache_key])
+          next hit
+        end
+
+        # Drop older mtimes for the same theme+template so edits do not stack forever.
+        cache.delete_if { |key, _| key.start_with?(family_prefix) && key != cache_key }
 
         source = path.read
         env = liquid_environment(fs)
-        cache[cache_key] = Liquid::Template.parse(source, environment: env)
+        parsed = Liquid::Template.parse(source, environment: env)
+        cache[cache_key] = parsed
+
+        while cache.size > MAX_TEMPLATE_CACHE_ENTRIES
+          cache.shift
+        end
+
+        parsed
       end
     end
 

@@ -70,4 +70,54 @@ class Themes::RendererTest < ActiveSupport::TestCase
       assert_includes html, "Not Found", "render ##{i + 1} should succeed"
     end
   end
+
+  test "template cache evicts stale mtimes for the same theme template" do
+    theme = Theme.active
+    path = theme.absolute_root.join("404.liquid")
+    original = path.read
+
+    Themes::Renderer.render("404", assigns: liquid_404_assigns(theme), theme: theme)
+    assert_equal 1, Themes::Renderer.template_cache.count { |k, _| k.include?(":404:") }
+
+    begin
+      sleep 1 # ensure mtime changes on filesystems with 1s resolution
+      path.write(original + "\n{% comment %}cache-bust{% endcomment %}\n")
+      Themes::Renderer.render("404", assigns: liquid_404_assigns(theme), theme: theme)
+      keys = Themes::Renderer.template_cache.keys.select { |k| k.include?(":404:") }
+      assert_equal 1, keys.size, "stale mtime entries should be removed: #{keys.inspect}"
+    ensure
+      path.write(original)
+      Themes::Renderer.clear_template_cache!
+    end
+  end
+
+  test "theme file-related updates clear liquid template cache" do
+    theme = Theme.active
+    Themes::Renderer.render("404", assigns: liquid_404_assigns(theme), theme: theme)
+    assert_operator Themes::Renderer.template_cache.size, :>, 0
+
+    theme.update!(name: "Default renamed")
+    assert_operator Themes::Renderer.template_cache.size, :>, 0, "name-only updates should keep cache"
+
+    theme.update!(broken: true)
+    assert_empty Themes::Renderer.template_cache
+  ensure
+    theme&.update!(broken: false, name: "Default")
+  end
+
+  private
+
+  def liquid_404_assigns(theme)
+    {
+      "site" => SiteDrop.new(@settings, view_context: @view),
+      "theme" => ThemeDrop.new(theme),
+      "page" => RequestDrop.new(
+        "title" => "Not Found",
+        "is_404" => true,
+        "body_class" => "error404"
+      ),
+      "posts" => [],
+      "comments" => CommentsDrop.new
+    }
+  end
 end
