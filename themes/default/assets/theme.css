@@ -469,18 +469,34 @@ button:focus,
 }
 
 @media (min-width: 861px) {
+	/* Cue mode: flex pins the cue to the sidebar foot on first paint.
+	   About HTML stays display:none until collapsed — no deferred-JS hide. */
+	#header:has([data-sidebar-about-cue]) {
+		display: flex;
+		flex-direction: column;
+	}
+
 	.sidebar-about-cue {
 		background: #ffffff;
-		bottom: 34px;
 		display: block;
-		margin-top: var(--tr-sidebar-about-cue-offset, 0px);
+		flex-shrink: 0;
+		margin-top: auto;
+		margin-bottom: 34px;
 		padding-bottom: 0.25rem;
-		position: sticky;
+		position: relative;
 		z-index: 2;
+	}
+
+	#header:has([data-sidebar-about-cue]) #sidebar {
+		display: none;
 	}
 
 	body.sidebar-about-cue-collapsed .sidebar-about-cue {
 		display: none;
+	}
+
+	body.sidebar-about-cue-collapsed #header #sidebar {
+		display: block;
 	}
 
 	body.sidebar-about-cue-collapsed .sidebar-about-reset {

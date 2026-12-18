@@ -8,6 +8,19 @@
      data-controller="settings-mode"
      data-settings-mode-storage-key-value="marmalade-settings-mode"
      data-mode="simple">
+  <%# First-paint boot: apply stored mode before section bodies paint. %>
+  <script>
+    (function () {
+      var root = document.currentScript && document.currentScript.parentElement;
+      if (!root) return;
+      try {
+        var key = root.getAttribute("data-settings-mode-storage-key-value") || "marmalade-settings-mode";
+        var mode = window.localStorage.getItem(key) || "simple";
+        if (mode !== "simple" && mode !== "advanced") mode = "simple";
+        root.dataset.mode = mode;
+      } catch (_) {}
+    })();
+  </script>
   <div class="settings-mode-toggle" role="group" aria-label="Settings detail">
     <button type="button"
             class="settings-mode-btn"

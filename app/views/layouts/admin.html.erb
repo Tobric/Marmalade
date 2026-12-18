@@ -11,6 +11,17 @@
     <%= javascript_importmap_tags "admin" %>
   </head>
   <body class="admin">
+    <%# First-paint boot: restore focus before admin chrome paints (Stimulus is deferred). %>
+    <script>
+      (function () {
+        try {
+          if (!/\/admin\/posts\/(?:new|\d+\/edit)\/?$/.test(location.pathname)) return;
+          if (window.sessionStorage.getItem("marmalade-post-focus") === "1") {
+            document.body.classList.add("admin--focus");
+          }
+        } catch (_) {}
+      })();
+    </script>
     <header class="admin-bar" data-focus-chrome>
       <a href="<%= admin_posts_path %>" class="admin-brand">Marmalade</a>
       <nav class="admin-nav">

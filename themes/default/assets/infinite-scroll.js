@@ -4,7 +4,12 @@
   var config = window.marmaladeInfiniteScroll;
   var initialHasMore = config && (config.hasMore === true || config.hasMore === '1' || config.hasMore === 1 || config.hasMore === 'true');
 
+  var abandonInfiniteScroll = function() {
+    document.documentElement.classList.remove('infinite-scroll-active');
+  };
+
   if (!config || !initialHasMore || !('IntersectionObserver' in window) || !window.fetch || !window.URLSearchParams) {
+    abandonInfiniteScroll();
     return;
   }
 
@@ -12,6 +17,7 @@
   var nav = document.getElementById('nav-below') || document.querySelector('.posts-navigation');
 
   if (!content || !nav || !nav.parentNode) {
+    abandonInfiniteScroll();
     return;
   }
 
@@ -23,6 +29,7 @@
   var sentinel = document.createElement('div');
   var observer;
 
+  // Class is usually set in <head> for first paint; keep idempotent here.
   document.documentElement.classList.add('infinite-scroll-active');
 
   status.className = 'infinite-scroll-status';

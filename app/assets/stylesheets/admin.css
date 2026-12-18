@@ -674,7 +674,8 @@ body.admin--focus .post-form-body .lexxy-editor__content {
   display: none;
 }
 
-body.admin--focus .focus-chrome {
+body.admin--focus .focus-chrome,
+body.admin--focus .focus-chrome[hidden] {
   display: block;
   position: fixed;
   top: 0.4rem;
@@ -900,7 +901,9 @@ kbd {
   color: var(--muted);
 }
 
-.settings-mode-btn.is-active {
+.settings-mode-btn.is-active,
+.settings-page[data-mode="simple"] [data-settings-mode-target="simple"],
+.settings-page[data-mode="advanced"] [data-settings-mode-target="advanced"] {
   background: #fff7ed;
   color: var(--accent);
   font-weight: 600;

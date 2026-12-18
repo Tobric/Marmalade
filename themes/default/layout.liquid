@@ -37,6 +37,9 @@
 {% endif %}
 <link rel="alternate" type="application/atom+xml" title="{{ site.name | escape }}" href="{{ site.feed_url }}">
 <link rel="stylesheet" href="{{ site.assets.css }}">
+{% if page.is_home and feed.has_more %}
+<script>document.documentElement.classList.add("infinite-scroll-active");</script>
+{% endif %}
 {{ site.header_scripts }}
 </head>
 <body class="{{ page.body_class }}">
