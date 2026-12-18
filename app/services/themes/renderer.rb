@@ -99,10 +99,13 @@ module Themes
 
     def liquid_environment(file_system)
       Liquid::Environment.build(error_mode: :strict, file_system: file_system) do |environment|
+        # Per-render limits only. Liquid::Template keeps one ResourceLimits for its
+        # lifetime; cumulative_* scores never reset across renders. Caching compiled
+        # templates (see compiled_template) would eventually trip MemoryError on every
+        # public page once cumulative_assign_score_limit is exhausted.
         environment.default_resource_limits = {
           render_length_limit: RENDER_LENGTH_LIMIT,
-          assign_score_limit: ASSIGN_SCORE_LIMIT,
-          cumulative_assign_score_limit: ASSIGN_SCORE_LIMIT * 10
+          assign_score_limit: ASSIGN_SCORE_LIMIT
         }
       end
     end

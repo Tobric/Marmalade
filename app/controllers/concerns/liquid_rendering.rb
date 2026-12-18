@@ -45,6 +45,7 @@ module LiquidRendering
     render html: html.html_safe, layout: false, status: status
   rescue Themes::Renderer::RenderError, Liquid::Error => e
     Rails.logger.error("[themes] #{e.class}: #{e.message}")
+    Themes::RenderDiagnostics.record!(e, template: template_name, path: request.fullpath)
     if template_name.to_s != "404"
       render_liquid_not_found
     else

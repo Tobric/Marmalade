@@ -47,4 +47,27 @@ class Themes::RendererTest < ActiveSupport::TestCase
     assert_includes html, "id=\"header\""
     assert_includes html, "&copy; #{Time.current.year} Render Lab"
   end
+
+  # Cached Liquid::Template instances keep one ResourceLimits object. Cumulative
+  # limits never reset across renders, so a process-lifetime cap eventually makes
+  # every public page return "Theme error" while admin (non-Liquid) keeps working.
+  test "cached templates survive hundreds of renders without MemoryError" do
+    theme = Theme.active
+    assigns = {
+      "site" => SiteDrop.new(@settings, view_context: @view),
+      "theme" => ThemeDrop.new(theme),
+      "page" => RequestDrop.new(
+        "title" => "Not Found",
+        "is_404" => true,
+        "body_class" => "error404"
+      ),
+      "posts" => [],
+      "comments" => CommentsDrop.new
+    }
+
+    450.times do |i|
+      html = Themes::Renderer.render("404", assigns: assigns, theme: theme)
+      assert_includes html, "Not Found", "render ##{i + 1} should succeed"
+    end
+  end
 end

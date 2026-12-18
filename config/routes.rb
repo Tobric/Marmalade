@@ -25,6 +25,9 @@ Rails.application.routes.draw do
 
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # Theme-free diagnostics (plain text). Disabled unless MARMALADE_DIAGNOSTICS_TOKEN is set.
+  get "/__marmalade/diagnostics", to: "diagnostics#show", as: :marmalade_diagnostics
+
   get "/theme-assets/*path", to: "theme_assets#show", as: :theme_asset, format: false
   get "/feed/entries", to: "feed/entries#index", as: :feed_entries
   get "/feed", to: "feeds#show", as: :feed, defaults: { format: :atom }
