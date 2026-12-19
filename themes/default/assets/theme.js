@@ -105,6 +105,25 @@
       }
     }, { passive: true, signal: signal });
 
+    // CSS-first hide uses display:none on #sidebar, so cue-mode #header no
+    // longer overflows and the scroll activator never fires. Wheel over the
+    // sidebar still expands About, and preventDefault stops the main column
+    // from scrolling instead.
+    sidebar.addEventListener('wheel', function(event) {
+      if (!aboutCue || !desktopQuery.matches) {
+        return;
+      }
+      if (body.classList.contains('sidebar-about-cue-collapsed')) {
+        return;
+      }
+      if (event.ctrlKey || event.deltaY <= 0) {
+        return;
+      }
+
+      event.preventDefault();
+      collapseAboutCue(false);
+    }, { passive: false, signal: signal });
+
     sidebar.addEventListener('click', function(event) {
       if (event.target.closest('a')) {
         setOpen(false);

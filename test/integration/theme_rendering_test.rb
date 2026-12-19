@@ -58,6 +58,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "data-sidebar-about-cue"
     assert_includes response.body, "collapseAboutCue"
+    assert_includes response.body, "addEventListener('wheel'"
     assert_includes response.body, "turbo:before-cache"
     assert_includes response.body, "turbo:before-render"
     assert_includes response.body, "mobile-sidebar-open"
