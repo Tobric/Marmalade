@@ -10,6 +10,7 @@ class HomeController < ApplicationController
     scope = Post.publicly_visible.newest_first.with_attached_featured_image
     total = scope.count
     posts = scope.offset((page - 1) * HOME_PER_PAGE).limit(HOME_PER_PAGE).includes(:tags)
+    shown_through = ((page - 1) * HOME_PER_PAGE) + posts.size
 
     render_liquid(
       "home",
@@ -36,9 +37,9 @@ class HomeController < ApplicationController
       },
       feed: {
         "url" => feed_entries_path,
-        "offset" => HOME_PER_PAGE,
+        "offset" => shown_through,
         "per_page" => FEED_PER_PAGE,
-        "has_more" => HOME_PER_PAGE < total
+        "has_more" => shown_through < total
       }
     )
   end

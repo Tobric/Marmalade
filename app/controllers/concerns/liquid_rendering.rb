@@ -62,6 +62,7 @@ module LiquidRendering
       request.fullpath,
       stamps[:site_updated_at],
       stamps[:theme_updated_at],
+      stamps[:theme_assets_mtime],
       signed_in,
       post&.cache_key_with_version,
       tag&.cache_key_with_version,
@@ -75,6 +76,7 @@ module LiquidRendering
     [
       stamps[:site_updated_at],
       stamps[:theme_updated_at],
+      stamps[:theme_assets_mtime],
       post&.updated_at,
       stamps[:posts_updated_at]
     ].compact.max
@@ -85,8 +87,17 @@ module LiquidRendering
     @liquid_cache_stamps ||= {
       site_updated_at: site_updated_at_for_cache,
       theme_updated_at: active_theme.updated_at,
+      theme_assets_mtime: theme_assets_mtime_for_cache,
       posts_updated_at: Post.publicly_visible.maximum(:updated_at)
     }
+  end
+
+  def theme_assets_mtime_for_cache
+    theme = active_theme
+    %w[theme.css theme.js infinite-scroll.js].filter_map { |name|
+      path = theme.asset_path(name)
+      path.mtime if path&.file?
+    }.max
   end
 
   def site_updated_at_for_cache

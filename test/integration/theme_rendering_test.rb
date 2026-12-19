@@ -25,7 +25,7 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Ada Example"
     assert_includes response.body, "First Light"
     assert_includes response.body, "id=\"header\""
-    assert_includes response.body, "/theme-assets/theme.css"
+    assert_match %r{/theme-assets/theme\.css\?v=\d+}, response.body
   end
 
   test "conditional get returns 304 without re-rendering liquid body" do
@@ -58,7 +58,17 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "data-sidebar-about-cue"
     assert_includes response.body, "collapseAboutCue"
+    assert_includes response.body, "turbo:before-cache"
+    assert_includes response.body, "turbo:before-render"
+    assert_includes response.body, "mobile-sidebar-open"
     assert_match %r{\A(text|application)/javascript}, response.media_type
+
+    get "/theme-assets/infinite-scroll.js"
+    assert_response :success
+    assert_includes response.body, "turbo:before-cache"
+    assert_includes response.body, "data-infinite-scroll-appended"
+    assert_includes response.body, "turbo:load"
+    assert_includes response.body, "classList.contains('home')"
   end
 
   test "single post renders content and falls back for unknown slug" do
@@ -139,6 +149,33 @@ class ThemeRenderingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Essays"
     assert_includes response.body, "Tagged Note"
+  end
+
+  test "home infinite scroll offset follows the current page" do
+    12.times do |i|
+      Post.create!(
+        title: "Paged #{i}",
+        slug: "paged-#{i}",
+        body: "Body #{i}",
+        status: "published",
+        published_at: i.hours.ago
+      )
+    end
+
+    get root_path
+    assert_response :success
+    assert_includes response.body, "offset: 5"
+    assert_includes response.body, "hasMore: true"
+
+    get root_path(page: 2)
+    assert_response :success
+    assert_includes response.body, "offset: 10"
+    assert_includes response.body, "hasMore: true"
+
+    get root_path(page: 3)
+    assert_response :success
+    assert_not_includes response.body, "marmaladeInfiniteScroll"
+    assert_includes response.body, "newer"
   end
 
   test "feed entries returns html fragments" do

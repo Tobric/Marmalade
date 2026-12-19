@@ -65,6 +65,7 @@ class ThemeSettingsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "About me"
     assert_includes response.body, 'id="sidebar"'
     assert_includes response.body, "<strong>world</strong>"
+    assert_includes response.body, "#header:has([data-sidebar-about-cue]) #sidebar { display: none; }"
   end
 
   test "about cue stays off when sidebar content is blank" do
@@ -76,7 +77,7 @@ class ThemeSettingsTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_response :success
-    assert_not_includes response.body, "sidebar-about-cue"
+    assert_not_includes response.body, "data-sidebar-about-cue"
   end
 
   test "excerpt word limit comes from active theme settings" do

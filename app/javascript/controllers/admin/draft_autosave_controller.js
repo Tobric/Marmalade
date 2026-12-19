@@ -18,6 +18,10 @@ export default class extends Controller {
   }
 
   connect() {
+    // Turbo restoration paints the cached form first. Snapshotting that DOM
+    // would treat unsaved edits as the server baseline and wipe localStorage.
+    if (document.documentElement.hasAttribute("data-turbo-preview")) return
+
     this.timer = null
     this.restoring = false
     this.editorReady = false
@@ -34,6 +38,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    if (!this.handleSubmitEnd) return
+
     this.element.removeEventListener("turbo:submit-end", this.handleSubmitEnd)
     this.unbindBodyListeners()
     if (this.timer) clearTimeout(this.timer)

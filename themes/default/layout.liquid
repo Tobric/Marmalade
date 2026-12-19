@@ -37,6 +37,15 @@
 {% endif %}
 <link rel="alternate" type="application/atom+xml" title="{{ site.name | escape }}" href="{{ site.feed_url }}">
 <link rel="stylesheet" href="{{ site.assets.css }}">
+{% if theme.settings.about_cue.enabled and theme.settings.sidebar != blank %}
+<style>
+/* First paint: keep about HTML hidden in cue mode even if theme.css is late or stale. */
+@media (min-width: 861px) {
+  #header:has([data-sidebar-about-cue]) #sidebar { display: none; }
+  body.sidebar-about-cue-collapsed #header #sidebar { display: block; }
+}
+</style>
+{% endif %}
 {% if page.is_home and feed.has_more %}
 <script>document.documentElement.classList.add("infinite-scroll-active");</script>
 {% endif %}
