@@ -41,7 +41,7 @@ gem "thruster", require: false
 gem "image_processing", ">= 2.0.3"
 
 # Lexxy rich text editor for Action Text (admin writing surface)
-gem "lexxy", "~> 0.9.21"
+gem "lexxy", "~> 1.0.4"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
